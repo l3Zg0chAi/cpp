@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sổ tay C++</title>
+<meta name="claude:search" content="Sổ tay C++ cá nhân viết lại từ file ghi chép my-notebook-c++.cpp, mỗi lần mở thêm một phần. Phần 1 về value category và move semantics, viết thành bảy nguyên lý kèm phần suy ra: mỗi biến một vùng nhớ, move là copy chỉ là copy cái gì, value category là câu hỏi cướp được không, std::move là lời cho phép, viết move constructor và move assignment, copy elision, trạng thái sau khi bị move. Có lời người học tự ngộ ra, mô phỏng stack và heap từng bước, bài tự kiểm tra có đáp án. Nền tím than, chữ trắng, điểm nhấn hồng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--soft:#cdbfd8;--dim:#7d6a8c;--dusk:#8f7aa8;--rose:#ff8fa3;--panel:#26172c;--deep:#140a18;--line:#3d2946;--bad:#ff5a5a;--ok:#8fe3b0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.doc{max-width:900px;margin:0 auto}
+h1{font:300 clamp(36px,5.5vw,58px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 12px}
+h2{font:600 clamp(24px,3vw,32px)/1.15 "Inter Tight",Inter,sans-serif;margin:0 0 14px;scroll-margin-top:16px}
+.doc h2{margin-top:64px}
+.doc h3{font:600 18px/1.3 Inter,sans-serif;margin:28px 0 10px}
+p{margin:0 0 12px}
+.lead{color:var(--soft);max-width:70ch}
+.sub{color:var(--soft);font-size:13px}
+.eyebrow{color:var(--rose);font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;overflow-wrap:anywhere;background:var(--panel);border-radius:5px;padding:1px 5px}
+a{color:var(--rose)}
+ul,ol{padding-left:22px;margin:0 0 12px}
+li{margin-bottom:6px}
+
+/* chapter strip */
+.chap{list-style:none;padding:0;margin:24px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.chap li{margin:0;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:14px;color:var(--dim)}
+.chap li b{font-weight:600;margin-right:6px}
+.chap li.on{border-color:var(--rose);background:#40223f;color:var(--ink)}
+.legend{margin-top:10px;color:var(--dim);font-size:13px}
+
+/* toc */
+.toc{background:var(--panel);border-radius:12px;padding:16px 20px;margin-top:24px}
+.toc ol{columns:2 260px;margin:0;padding-left:20px}
+.toc a{color:var(--soft);text-decoration:none}
+.toc a:hover{color:var(--rose);text-decoration:underline}
+
+/* insight cards */
+.truth{border-left:4px solid var(--rose);background:var(--panel);border-radius:0 12px 12px 0;padding:16px 20px;margin:16px 0}
+.truth q{display:block;font:300 clamp(20px,2.4vw,26px)/1.35 "Inter Tight",Inter,sans-serif;quotes:"“" "”"}
+.truth .who{color:var(--dim);font-size:13px;margin-top:8px}
+.truth .fix{margin-top:10px;color:var(--soft);font-size:15px}
+.truth .fix b{color:var(--rose)}
+.truth.big q{font-size:clamp(24px,3.2vw,34px)}
+.rule{font:300 clamp(19px,2.2vw,23px)/1.4 "Inter Tight",Inter,sans-serif;margin:0 0 14px}
+.rule code{font-size:.85em}
+.so{color:var(--rose);font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:20px 0 8px}
+.formula{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:16px 0}
+@media(max-width:640px){.formula{grid-template-columns:minmax(0,1fr)}}
+.formula div{background:var(--deep);border-radius:12px;padding:14px 16px}
+.formula b{display:block;font:600 14px Inter,sans-serif;color:var(--rose);margin-bottom:4px}
+
+/* tables */
+.tw{overflow-x:auto;margin:12px 0 16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:13px;white-space:nowrap}
+td code{white-space:nowrap}
+.y{color:var(--ok);font-weight:600}
+.n{color:var(--bad);font-weight:600}
+
+/* code */
+pre.src{background:var(--deep);border-radius:12px;padding:14px 18px;font:13.5px/1.7 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;margin:12px 0 16px;white-space:pre}
+pre.src .k{color:#c3a6ef}
+pre.src .c{color:var(--dim)}
+pre.src .s{color:#ffb3c1}
+pre.src .d{color:#ffd29a}
+.callout{background:#2e1530;border:1px solid #5a2a4a;border-radius:12px;padding:14px 18px;margin:16px 0}
+.callout b:first-child{color:var(--rose)}
+
+details{background:var(--panel);border-radius:12px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:10px;color:var(--rose)}
+.next{background:var(--panel);border-radius:16px;padding:20px 24px;margin-top:64px}
+
+/* ===== simulator (giữ nguyên từ bản mô phỏng) ===== */
+button,select{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+select{font-size:16px;padding:0 10px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.pri{background:var(--rose);color:var(--bg);border-color:var(--rose)}
+.sim{background:#211329}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tabs button[aria-pressed=true]{background:#40223f;border-color:var(--rose)}
+.stage{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,7fr);gap:20px;margin-top:20px;align-items:start}
+@media(max-width:920px){.stage{grid-template-columns:minmax(0,1fr)}}
+.code{background:var(--deep);border-radius:12px;padding:12px 0;font:13px/1.7 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+.code div{padding:0 16px;white-space:pre;color:var(--dim);border-left:3px solid transparent}
+.code div.on{background:#3a1f3c;color:#fff;border-left-color:var(--rose)}
+.cap{margin-top:14px;background:var(--panel);border-radius:12px;padding:14px 16px;min-height:120px}
+.cap .num{color:var(--rose);font-weight:600;font-size:14px;margin-bottom:4px}
+.cap p{margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.dots i{width:22px;height:6px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--rose)}
+.cost{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.cost div{background:var(--panel);border-radius:12px;padding:10px 14px}
+.cost b{display:block;font:300 30px/1.1 "Inter Tight",Inter,sans-serif}
+.cost span{color:var(--soft);font-size:13px}
+.mem{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:560px){.mem{grid-template-columns:minmax(0,1fr)}}
+.col{border-radius:12px;padding:12px;min-height:300px}
+.col.st{background:#2a1932}
+.col.hp{background:#241b38}
+.col h3{font:600 15px Inter,sans-serif;margin:0 0 10px;color:var(--soft)}
+.card,.blk{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.new{animation:in .4s ease}
+.card.moved{border-color:var(--dusk);border-style:dashed}
+.card.dead,.blk.freed{opacity:.45}
+.blk.freed{background:repeating-linear-gradient(45deg,#2b1c31 0 6px,#1d1530 6px 12px)}
+.blk.err{opacity:1;border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
+.hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.hd b{font:600 17px "JetBrains Mono",ui-monospace,monospace}
+.row{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:8px;align-items:center;font:14px "JetBrains Mono",ui-monospace,monospace;padding:3px 0}
+.v{background:var(--deep);border-radius:6px;padding:2px 8px;justify-self:start}
+.q{color:var(--dim)}
+.null{color:var(--dusk)}
+.cells{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cell{width:32px;height:32px;display:grid;place-items:center;border-radius:6px;background:var(--deep);font:600 14px "JetBrains Mono",ui-monospace,monospace}
+.tag{background:var(--rose);color:var(--bg);border-radius:99px;padding:0 9px;font:600 12px/1.6 Inter,sans-serif}
+.tag.bad{background:var(--bad)}
+.chg{animation:chg 1.1s ease}
+.glow{outline:2px solid var(--rose);outline-offset:2px}
+@keyframes chg{0%{box-shadow:0 0 0 4px var(--rose)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ar path.l{fill:none;stroke:var(--rose);stroke-width:2.2}
+.ar path.l.dang{stroke:var(--bad);stroke-dasharray:6 5}
+.tok{position:fixed;left:0;top:0;z-index:9;background:var(--rose);color:var(--bg);border-radius:6px;padding:2px 9px;font:600 14px "JetBrains Mono",ui-monospace,monospace;pointer-events:none;white-space:nowrap}
+.note{color:var(--dim);font-size:13px;margin-top:10px}
+[hidden]{display:none!important}
+.bytes{background:var(--deep);border:1.5px solid var(--dusk);border-radius:8px;padding:4px 10px 8px;margin-top:6px}
+.bytes .cell,.bytes .v{background:#3a2542}
+.bytes .row:first-child{margin-top:4px}
+.cellfig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-items:center;margin:8px 0 12px}
+@media(max-width:640px){.cellfig{grid-template-columns:minmax(0,1fr)}}
+.cellfig .pic{display:grid;gap:6px;justify-items:start;padding:14px 18px;background:var(--panel);border-radius:12px}
+.cellfig .lab{font:14px "JetBrains Mono",ui-monospace,monospace;color:var(--soft)}
+.cellfig .lab b{color:var(--ink);font-size:17px}
+.cellfig .bytes{display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px}
+.cellfig .tw{margin:0}
+.lg{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:13px;margin:12px 0 0}
+.lg i{flex:none;width:18px;height:14px;border:1.5px solid var(--dusk);border-radius:4px;background:var(--deep)}
+.hint{color:var(--dim);font-size:13px}
+.simbox{--w:min(1180px,90vw);width:var(--w);margin:20px 0 24px calc((100% - var(--w))/2);background:#211329;border-radius:16px;padding:clamp(12px,2vw,24px)}
+.simbox .tabs{margin-top:0}
+.simbox .tabs[hidden]+.stage{margin-top:0}
+.simbox .note{margin-bottom:0}
+.mem.solo{grid-template-columns:minmax(0,1fr)}
+.mem.solo .hp{display:none}
+.mem.solo .col{min-height:0}
+.mem.solo .stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--cw,200px)),1fr));gap:12px;align-items:start}
+.mem.solo .card{margin-bottom:0}
+.hd b.alias{border:1px solid var(--rose);border-radius:6px;padding:0 6px;color:var(--rose)}
+.hd b.anon{font:italic 400 14px Inter,sans-serif;color:var(--dim)}
+.blk.leak{border:1px dashed var(--bad)}
+.errc{outline:2px solid var(--bad);outline-offset:2px}
+.bars{display:grid;gap:12px;margin-top:12px}
+.bar .lb{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px}
+.bar .lb span:last-child{color:var(--soft)}
+.bar .tr{height:14px;background:var(--panel);border-radius:7px;margin-top:4px}
+.bar .fi{height:100%;min-width:4px;border-radius:7px;background:var(--dusk)}
+.bar.hot .fi{background:var(--rose)}
+.cw{display:grid;justify-items:center;gap:2px}
+.cw i{font:11px "JetBrains Mono",ui-monospace,monospace;color:var(--dim);font-style:normal}
+.cw .cell{width:26px;height:28px;font-size:13px}
+.cell.w{width:auto;padding:0 10px}
+.rd{color:var(--soft);font-size:13px;margin-top:6px}
+.chap li.open{padding:0;color:var(--soft)}
+.chap li.open a{display:block;padding:8px 12px;color:inherit;text-decoration:none;border-radius:10px}
+.chap li.open:hover{border-color:var(--dusk)}
+.chap li.open.on{border-color:var(--rose);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+  <div class="eyebrow">Viết lại từ my-notebook-c++.cpp</div>
+  <h1>Sổ tay C++</h1>
+  <p class="lead">Mỗi phần chỉ mở khi đã hiểu thật. Mỗi mục là một nguyên lý kèm những gì suy ra từ nó, để hiểu chứ không phải để thuộc. Những điều anh tự ngộ ra được ghi đúng lời anh.</p>
+  <ol class="chap" aria-label="Các phần">
+    <li class="open" data-part="1"><a href="#part1"><b>1</b>Value category &amp; move</a></li>
+    <li class="open on" data-part="2"><a href="#part2"><b>2</b>Operator &amp; reference</a></li>
+    <li><b>3</b>Pointer</li>
+    <li><b>4</b>Smart pointer</li>
+    <li><b>5</b>Function pointer &amp; namespace</li>
+    <li><b>6</b>Static / dynamic dispatch</li>
+    <li><b>7</b>Class &amp; constructor</li>
+    <li><b>8</b>Operator overloading &amp; const</li>
+    <li><b>9</b>Template &amp; STL</li>
+    <li><b>10</b>Extern &amp; linkage</li>
+    <li><b>11</b>Exception &amp; signal</li>
+    <li><b>12</b>Casting</li>
+    <li><b>13</b>Lambda &amp; closure</li>
+  </ol>
+  <p class="legend">Bấm vào phần 1 hoặc phần 2 để xem. Ô viền hồng là phần đang xem. Các phần còn lại sẽ được thêm vào khi anh nói "ok".</p>
+</div>
+</header>
+
+<main>
+<div class="part" data-part="1" id="part1" hidden>
+<section class="band">
+<div class="doc">
+  <div class="eyebrow">Phần 1</div>
+  <h2 style="margin-top:0">Value category và move semantics</h2>
+  <p class="lead" style="margin-top:12px">Bảy nguyên lý. Mỗi mục có một câu để nhớ, một hình để xem và vài dòng suy ra.</p>
+  <nav class="toc" aria-label="Mục lục phần 1">
+    <ol>
+      <li><a href="#p1">Mỗi biến một vùng nhớ</a></li>
+      <li><a href="#p2">Move là copy, chỉ là copy cái gì</a></li>
+      <li><a href="#p3">Value category: cướp được không</a></li>
+      <li><a href="#p4">std::move là lời cho phép</a></li>
+      <li><a href="#p5">Viết move: đích đã có ruột chưa</a></li>
+      <li><a href="#p6">Rẻ nhất là không có object thứ hai</a></li>
+      <li><a href="#p7">Sau khi bị cướp</a></li>
+      <li><a href="#sim">Mô phỏng từng bước</a></li>
+      <li><a href="#test">Tự kiểm tra</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============ 1 ============ -->
+  <h2 id="p1">1. Mỗi biến một vùng nhớ</h2>
+  <p class="rule">Mỗi biến là một object riêng, có vùng nhớ riêng suốt đời nó. Tên chỉ tồn tại lúc compile, nên không có gì để "đổi tên".</p>
+  <h3>Trong ô nhớ của <code>int a = 5;</code> có gì</h3>
+  <div class="cellfig">
+    <div class="pic" role="img" aria-label="Ô nhớ 4 byte chỉ chứa số 5. Tên a và kiểu int nằm ngoài ô. Địa chỉ nằm ngoài ô.">
+      <div class="lab"><b>a</b> · int</div>
+      <div class="bytes"><span class="cell">5</span><span class="sub">4 byte</span></div>
+      <div class="lab">&amp;a = 0x7ffc10</div>
+    </div>
+    <div class="tw"><table>
+      <tbody>
+        <tr><td>Giá trị <code>5</code></td><td>Nằm <b>trong</b> 4 byte của ô. Đây là thứ duy nhất ở trong đó.</td></tr>
+        <tr><td>Tên <code>a</code></td><td>Chỉ có lúc compile. Sau khi biên dịch, mọi chỗ viết <code>a</code> thành một địa chỉ.</td></tr>
+        <tr><td>Kiểu <code>int</code></td><td>Chỉ có lúc compile. Compiler dùng nó để sinh đúng lệnh máy.</td></tr>
+        <tr><td>Địa chỉ</td><td>Không được lưu ở đâu. Nó là <b>vị trí</b> của ô, như số nhà không nằm trong nhà. Chỉ khi có con trỏ (<code>int* p = &amp;a;</code>) thì con số đó mới được chứa trong một ô khác.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="truth">
+    <q>Vùng nhớ 4 byte đó là tất cả, mọi thông tin ở trong đó à?</q>
+    <div class="who">Anh, khi so hai cách vẽ <code>int a = 5</code></div>
+    <div class="fix"><b>Không.</b> Hình anh vẽ từ đầu mới đúng: ô chỉ chứa 5, tên ở ngoài, địa chỉ ở ngoài. Chỗ gây hiểu nhầm là coi tên <code>a</code> như tờ nhãn gỡ ra dán sang ô khác được. Thực ra compiler gắn chết tên với vị trí đó, và lúc chạy thì tên không còn tồn tại để mà gỡ.</div>
+  </div>
+  <p class="hint">Bấm Tiếp để đi từng bước. Sau khi bấm vào một mô phỏng thì dùng được phím mũi tên trái, phải.</p>
+  <div class="simbox" data-sim="p1"></div>
+  <ul>
+    <li>Thêm <b>object</b> thì phải chép: <code>int b = std::move(a);</code> vẫn chép 4 byte, và <code>a</code> vẫn là 5.</li>
+    <li>Thêm <b>tên</b> thì không chép gì: <code>int&amp; r = a;</code> và <code>int&amp;&amp; rr = std::move(a);</code> đều chỉ là tên khác của <code>a</code>.</li>
+    <li><b>Con trỏ</b> thì thêm hẳn một object: <code>int* p = &amp;a;</code> tạo ô 8 byte riêng chứa địa chỉ của <code>a</code>. Chép con trỏ là chép địa chỉ, không chép thứ nó trỏ tới.</li>
+    <li>Số <code>5</code> là giá trị, chưa phải object. Khi có reference bám vào (<code>int&amp;&amp; t = 5;</code>), compiler tạo một object tạm, và từ đó <code>t</code> dùng y như biến thường.</li>
+  </ul>
+  <div class="truth">
+    <q>Trước nay t cứ nghĩ <code>int b = std::move(a)</code> là chuyển định danh vùng nhớ sang b, bỏ a đi, thế là không cần copy.</q>
+    <div class="who">Anh, tự nhận ra mình hiểu nhầm</div>
+  </div>
+
+  <!-- ============ 2 ============ -->
+  <h2 id="p2">2. Move là copy, chỉ là copy cái gì</h2>
+  <div class="truth big">
+    <q>Bản chất move rõ ràng là copy, chỉ là copy cái gì mà thôi, và ai sẽ sở hữu tài nguyên sau đó.</q>
+    <div class="who">Anh. Câu chốt của cả phần 1</div>
+  </div>
+  <div class="formula">
+    <div><b>copy</b>chép phần thân object <i>và</i> tạo bản sao mới của tài nguyên. Mỗi bên sở hữu một bản.</div>
+    <div><b>move</b>chỉ chép phần thân object <i>rồi</i> gỡ nguồn ra. Chỉ bên đích sở hữu tài nguyên.</div>
+  </div>
+  <ul>
+    <li><b>Không có tài nguyên ở ngoài</b> (<code>int</code>, <code>std::array&lt;int,N&gt;</code>, chuỗi ngắn): move đúng bằng copy.</li>
+    <li><b>Có tài nguyên qua pointer</b> (<code>vector</code>, chuỗi dài, <code>unique_ptr</code>): move chép vài byte thân, tài nguyên đứng im và đổi chủ.</li>
+    <li><b>Tài nguyên không nhân bản được</b> (<code>unique_ptr</code>, <code>std::thread</code>, file): chỉ move được.</li>
+    <li>Chi phí là số byte phải chép và số lần <code>new</code>, <code>delete</code>. Với CPU, stack hay heap cũng chỉ là một dải byte (lời anh).</li>
+  </ul>
+  <p class="sub">Xem từng bước ở <a href="#sim">mục 8</a>. Biểu đồ dưới: số byte phải chép với 1 triệu int, thanh hồng là trường hợp move thật sự rẻ.</p>
+  <div class="bars" id="bars"></div>
+
+  <!-- ============ 3 ============ -->
+  <h2 id="p3">3. Value category: cướp được không</h2>
+  <p class="rule">Trước khi chọn copy hay move, compiler hỏi: cướp ruột của biểu thức này có an toàn không? Câu trả lời chính là value category.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Biểu thức</th><th>Gọi là</th><th>Cướp được không</th></tr></thead>
+    <tbody>
+      <tr><td>chỉ tới object có chỗ ở cố định: <code>a</code>, <code>*p</code>, <code>v[0]</code>, <code>"hi"</code></td><td>lvalue</td><td><span class="n">không</span>, vì sau dòng này vẫn còn người chạm tới nó được</td></tr>
+      <tr><td>giá trị tạm, không tên: <code>42</code>, <code>a + b</code>, <code>make()</code></td><td>rvalue (prvalue)</td><td><span class="y">được</span>, vì không ai còn chạm tới nó</td></tr>
+      <tr><td>có chỗ ở cố định nhưng chủ nói "cứ lấy": <code>std::move(a)</code></td><td>rvalue (xvalue)</td><td><span class="y">được</span>, vì chủ đã cho phép</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Phép thử:</b> lấy <code>&amp;</code> được thì là lvalue. <code>&amp;a</code>, <code>&amp;*p</code>, <code>&amp;"hi"</code> đều compile. <code>&amp;42</code> và <code>&amp;std::move(a)</code> thì không.</p>
+  <p class="so">Mỗi loại reference nhận một nhóm</p>
+  <div class="tw"><table>
+    <thead><tr><th>Tham số</th><th>Lời tuyên bố</th><th>lvalue</th><th>rvalue</th></tr></thead>
+    <tbody>
+      <tr><td><code>T&amp;</code></td><td>"tôi sẽ sửa bản gốc"</td><td class="y">được</td><td class="n">không</td></tr>
+      <tr><td><code>T&amp;&amp;</code></td><td>"tôi sẽ cướp"</td><td class="n">không</td><td class="y">được</td></tr>
+      <tr><td><code>const T&amp;</code></td><td>"tôi chỉ đọc"</td><td class="y">được</td><td class="y">được</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>const</code> chặn việc cướp, nên <code>std::move(objConst)</code> âm thầm thành copy.</p>
+  <div class="truth">
+    <q><code>s</code> có tên nên là lvalue, dù kiểu của nó là <code>std::string&amp;&amp;</code>.</q>
+    <div class="who">Anh, vòng 1 lượt 2</div>
+    <div class="fix">"Rvalue reference" nghĩa là reference <b>bind vào</b> rvalue. Bản thân biểu thức <code>s</code> vẫn là lvalue, nên muốn cướp tiếp phải <code>std::move(s)</code> lần nữa.</div>
+  </div>
+  <p>Vì sao <code>f("hi")</code> gọi được hàm nhận <code>std::string&amp;&amp;</code>, dù <code>"hi"</code> là lvalue:</p>
+  <div class="simbox" data-sim="p3"></div>
+
+  <!-- ============ 4 ============ -->
+  <h2 id="p4">4. std::move là lời cho phép</h2>
+  <p class="rule"><code>std::move(x)</code> chỉ là <code>static_cast&lt;T&amp;&amp;&gt;(x)</code>: không chép byte nào, chỉ đổi biểu thức từ lvalue sang rvalue. Cướp hay không là việc của hàm nhận.</p>
+  <div class="simbox" data-sim="p4"></div>
+  <div class="truth">
+    <q><code>T&amp;&amp;</code> hay <code>T&amp;</code> chỉ là cách báo nên làm gì với biến đó. Class tự viết mà cố tình viết sai thì <code>T&amp;&amp;</code> cũng chả move được, còn <code>T&amp;</code> thì cũng như move, chỉ sai về ý nghĩa quy chuẩn.</q>
+    <div class="who">Anh</div>
+    <div class="fix"><b>Đúng.</b> Dấu <code>&amp;&amp;</code> chỉ quyết định <b>hàm nào được gọi</b>, còn thân hàm làm gì là do người viết. Nhưng sai quy ước thì vỡ thật: <code>vector</code>, <code>sort</code>, <code>swap</code> đều tin rằng copy giữ nguyên nguồn. <code>std::auto_ptr</code> (copy mà lại cướp) bị bỏ khỏi C++17 vì đúng lý do đó.</div>
+  </div>
+  <p>Lớp không có move constructor thì <code>std::move(x)</code> vẫn compile nhưng rơi về copy, không cảnh báo. Compiler chỉ tự sinh move constructor khi lớp <b>không</b> tự khai báo destructor, copy constructor hay copy assignment.</p>
+
+  <!-- ============ 5 ============ -->
+  <h2 id="p5">5. Viết move: đích đã có ruột chưa</h2>
+  <p class="rule">Chỉ cần hỏi một câu: object đích đã có ruột chưa?</p>
+  <ul>
+    <li><b>Chưa</b>, đích đang được tạo (<code>Buffer b = std::move(a);</code>): <b>move constructor</b>. Hai việc: lấy ruột, gỡ nguồn.</li>
+    <li><b>Rồi</b>, đích đã tồn tại (<code>b = std::move(a);</code>): <b>move assignment</b>. Thêm hai việc: trả ruột cũ, và đề phòng nguồn với đích là một.</li>
+  </ul>
+  <p class="so">Mỗi dòng có một lý do</p>
+  <div class="tw"><table>
+    <thead><tr><th>Bỏ dòng</th><th>Hậu quả</th></tr></thead>
+    <tbody>
+      <tr><td>gỡ nguồn</td><td>Hai chủ một khối, rồi double free.</td></tr>
+      <tr><td>trả ruột cũ</td><td>Khối cũ của đích không ai giữ: rò rỉ bộ nhớ.</td></tr>
+      <tr><td>kiểm tra <code>this != &amp;o</code></td><td><code>b = std::move(b)</code> tự xóa ruột của chính mình: <code>b</code> thành rỗng, dữ liệu mất mà không báo lỗi.</td></tr>
+      <tr><td><code>noexcept</code></td><td><code>vector</code> khi nới chỗ chỉ dám move nếu move constructor hứa không ném exception, vì move dở dang thì không quay lại được. Thiếu thì nó copy.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="simbox" data-sim="p5"></div>
+  <p class="sub">Move assignment viết đúng và lỗi quên gỡ nguồn có ở <a href="#sim">mục 8</a>.</p>
+  <details>
+    <summary>Code đầy đủ của Buffer</summary>
+  <pre class="src">class Buffer {
+    char*  data = nullptr;
+    size_t size = 0;
+public:
+    explicit Buffer(size_t n) : data(new char[n]{}), size(n) {}
+    ~Buffer() { delete[] data; }
+
+    Buffer(Buffer&amp;&amp; o) noexcept : data(o.data), size(o.size) {   // lấy ruột
+        o.data = nullptr;                                         // gỡ nguồn
+        o.size = 0;
+    }
+
+    Buffer&amp; operator=(Buffer&amp;&amp; o) noexcept {
+        if (this != &amp;o) {          // nguồn và đích là một thì không làm gì
+            delete[] data;         // trả ruột cũ
+            data = o.data;         // lấy ruột
+            size = o.size;
+            o.data = nullptr;      // gỡ nguồn
+            o.size = 0;
+        }
+        return *this;
+    }
+
+    Buffer(const Buffer&amp;) = delete;              // hoặc tự viết deep copy
+    Buffer&amp; operator=(const Buffer&amp;) = delete;
+};</pre>
+  </details>
+  <p><b>Tốt nhất là không phải viết gì:</b> lớp chỉ chứa <code>vector</code>, <code>string</code>, <code>unique_ptr</code> thì compiler sinh sẵn move đúng.</p>
+
+  <!-- ============ 6 ============ -->
+  <h2 id="p6">6. Rẻ nhất là không có object thứ hai</h2>
+  <p class="rule">Rẻ hơn cả move là không tạo object thứ hai: hàm dựng object ngay tại chỗ của biến nhận.</p>
+  <div class="simbox" data-sim="p6"></div>
+  <ul>
+    <li><code>return M();</code> luôn dựng thẳng vào đích (C++17 bắt buộc).</li>
+    <li><code>return m;</code> thường dựng thẳng vào đích. Nếu không thì compiler tự move.</li>
+    <li><code>return std::move(m);</code> phá việc gộp, luôn tốn thêm một lần move.</li>
+  </ul>
+  <div class="callout"><b>Quy tắc:</b> luôn viết <code>return local;</code>.</div>
+
+  <!-- ============ 7 ============ -->
+  <h2 id="p7">7. Sau khi bị cướp</h2>
+  <p class="rule">Object bị move vẫn sống và sẽ bị hủy bình thường, chỉ là không biết bên trong còn gì. Trước mỗi lời gọi, hỏi: hàm này có đòi hỏi gì về giá trị hiện tại không?</p>
+  <div class="simbox" data-sim="p7"></div>
+  <ul>
+    <li><b>Không đòi hỏi gì</b> (<code>size()</code>, <code>empty()</code>, <code>clear()</code>, <code>push_back()</code>, gán lại): gọi được.</li>
+    <li><b>Có đòi hỏi</b> (<code>front()</code>, <code>v[0]</code> cần vector không rỗng): phải kiểm tra trước, không thì là undefined behavior.</li>
+  </ul>
+  <p class="sub">Riêng <code>unique_ptr</code> và <code>shared_ptr</code> được chuẩn hứa chắc: sau khi bị move thì là <code>nullptr</code>.</p>
+</div>
+</section>
+
+<!-- ============ 9: simulator ============ -->
+<section class="band sim" id="sim">
+<div class="wrap">
+  <h2>8. Mô phỏng từng bước</h2>
+  <p class="lead">Chọn một tình huống rồi bấm Tiếp, hoặc dùng phím mũi tên. Bên trái là dòng code đang chạy, bên phải là stack và heap. Mũi tên là pointer, ô hồng bay qua là byte đang bị chép.</p>
+
+  <div data-sim="p8"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="doc">
+  <!-- ============ 11 ============ -->
+  <h2 id="test" style="margin-top:0">9. Tự kiểm tra</h2>
+  <p>Đề vòng 1, lượt 3. Tự trả lời trước rồi mới mở đáp án.</p>
+
+  <details>
+    <summary>L3.1: Viết copy ctor, copy assignment, move ctor, move assignment cho <code>class Str { char* p; size_t n; };</code></summary>
+    <p>Move constructor và move assignment giống hệt <code>Buffer</code> ở mục 5, chỉ đổi <code>data</code> thành <code>p</code> và <code>size</code> thành <code>n</code>. Bảng "Mỗi dòng có một lý do" ở đó trả lời luôn câu bỏ từng dòng.</p><p>Copy thì theo công thức ở mục 2, tức là chép thân <i>và</i> nhân bản tài nguyên: <code>Str(const Str&amp; o) : p(new char[o.n]), n(o.n) { std::copy(o.p, o.p + n, p); }</code>. Copy assignment làm y như vậy, thêm bước trả ruột cũ.</p>
+  </details>
+
+  <details>
+    <summary>L3.2: <code>f1</code>, <code>f2</code>, <code>f3</code> elide bắt buộc, được phép hay không thể? Vì sao <code>f3</code> tệ nhất?</summary>
+    <p><code>f1</code> bắt buộc. <code>f2</code> được phép (NRVO), không elide thì gọi move ctor. <code>f3</code> không thể elide, vì <code>std::move(m)</code> không còn là tên biến. <code>f3</code> tệ nhất vì nó chặn mất NRVO, nên luôn tốn thêm một lần move và một lần hủy, trong khi <code>f2</code> thường không tốn gì.</p>
+  </details>
+
+  <details>
+    <summary>L3.3: Sau <code>auto w = std::move(v);</code>, những lời gọi nào trên <code>v</code> an toàn?</summary>
+    <p><code>size()</code>, <code>empty()</code>, <code>push_back(4)</code>, <code>clear()</code> đều an toàn vì không có precondition. <code>front()</code> và <code>v[0]</code> không an toàn: precondition là không rỗng, mà trạng thái của <code>v</code> thì không xác định.</p>
+  </details>
+
+  <details>
+    <summary>L3.4: Move <code>std::array&lt;std::string,3&gt;</code> (string dài) và <code>struct Rec { int id; double score; std::vector&lt;int&gt; data; }</code> tốn bao nhiêu?</summary>
+    <p><b>Array 3 string:</b> thân 96 B nằm trong object, nên array move từng phần tử. Mỗi string chép 32 B header rồi gỡ nguồn, còn ba khối ký tự trên heap chỉ đổi chủ. Không có <code>new</code> nào.</p>
+    <p><b>Rec:</b> <code>sizeof</code> là 40 B (int 4 + đệm 4 + double 8 + vector 24). Move ctor do compiler sinh (Rule of 0) move từng member: <code>id</code> và <code>score</code> bị chép, <code>data</code> chép 24 B header, còn buffer phần tử trên heap đổi chủ.</p>
+  </details>
+
+  <details>
+    <summary>L3.5: <code>take(std::move(t))</code> với <code>void take(std::string&amp;&amp; s) { std::cout &lt;&lt; s; }</code>, rồi in <code>t.size()</code> ra bao nhiêu?</summary>
+    <p>In ra <b>31</b>, đúng độ dài ban đầu của <code>"hello world, a long string here"</code>. <code>std::move</code> chỉ dán nhãn, còn <code>s</code> chỉ là reference tới <code>t</code>. <code>take</code> chỉ đọc nên không ai cướp gì.</p>
+    <p>Muốn cướp thật thì trong <code>take</code> viết <code>std::string mine = std::move(s);</code>, hoặc đổi tham số thành truyền giá trị <code>void take(std::string s)</code>. Khi đó <code>t</code> thành moved-from, size không xác định (thực tế là 0).</p>
+  </details>
+</div>
+</section>
+</div>
+
+<div class="part" data-part="2" id="part2">
+<section class="band">
+<div class="doc">
+  <div class="eyebrow">Phần 2</div>
+  <h2 style="margin-top:0">Operator và reference</h2>
+  <p class="lead" style="margin-top:12px">Năm nguyên lý. Hai mục đầu về toán tử, ba mục sau về reference.</p>
+  <nav class="toc" aria-label="Mục lục phần 2">
+    <ol>
+      <li><a href="#b1">Độ ưu tiên chia nhóm, không xếp thứ tự tính</a></li>
+      <li><a href="#b2">Toán tử tính trên con số, thứ tự byte là chuyện của bộ nhớ</a></li>
+      <li><a href="#b3">Reference chỉ được gắn một lần</a></li>
+      <li><a href="#b4">Truyền giá trị là dựng object mới, truyền reference là đưa địa chỉ</a></li>
+      <li><a href="#b5">Reference không giữ object sống</a></li>
+      <li><a href="#test2">Tự kiểm tra</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============ 1 ============ -->
+  <h2 id="b1">1. Độ ưu tiên chia nhóm, không xếp thứ tự tính</h2>
+  <p class="rule">Độ ưu tiên chỉ nói toán hạng nào đi với toán tử nào. Vế nào được tính trước thì nói chung không ai hứa. Ngoại lệ đáng nhớ là <code>&amp;&amp;</code> và <code>||</code>: luôn tính vế trái trước, và chỉ tính vế phải khi còn cần.</p>
+  <p class="hint">Bấm Tiếp để đi từng bước. Sau khi bấm vào một mô phỏng thì dùng được phím mũi tên trái, phải.</p>
+  <div class="simbox" data-sim="b1"></div>
+  <ul>
+    <li><b>Dừng sớm là thứ dùng được.</b> <code>p != nullptr &amp;&amp; p-&gt;val &gt; 0</code> an toàn vì vế phải chỉ chạy khi vế trái đúng. <code>&amp;</code> và <code>|</code> là toán tử bit, không dừng sớm.</li>
+    <li><b>Trộn hai họ toán tử thì thêm ngoặc.</b> <code>x &amp; mask == 0</code> được hiểu là <code>x &amp; (mask == 0)</code>, vì <code>==</code> được nhóm trước <code>&amp;</code>.</li>
+    <li><b>Cần thứ tự thì tách câu lệnh.</b> Trong <code>f(g(), h())</code> không có gì hứa <code>g</code> chạy trước <code>h</code>.</li>
+    <li><b>Mỗi biểu thức chỉ sửa một biến một lần</b>, và không đọc lại biến vừa sửa ở chỗ khác trong cùng biểu thức (như <code>a[i] = i++</code> hay <code>f(i++, i++)</code>). Viết vậy thì khỏi phải nhớ từng trường hợp compiler xử lý ra sao.</li>
+  </ul>
+
+  <!-- ============ 2 ============ -->
+  <h2 id="b2">2. Toán tử tính trên con số, thứ tự byte là chuyện của bộ nhớ</h2>
+  <p class="rule">Shift và mask (<code>&lt;&lt;</code>, <code>&gt;&gt;</code>, <code>&amp;</code>, <code>|</code>) tính trên giá trị của con số, nên với số không dấu chúng cho kết quả giống nhau trên mọi máy. Con số đó nằm thành từng byte thế nào trong bộ nhớ là chuyện riêng của máy, và chỉ lộ ra khi anh chép nguyên vùng nhớ ra file hoặc ra mạng.</p>
+  <div class="simbox" data-sim="b2"></div>
+  <ul>
+    <li><b>MSB và LSB</b> là bit (hoặc byte) nặng nhất và nhẹ nhất của <i>con số</i>. Chúng không nói con số nằm thế nào trong bộ nhớ.</li>
+    <li><b>Gán một số vào biến không bao giờ đảo bit.</b> Thứ có thể ngược là thứ tự các byte, hoặc thứ tự các field trong một byte, khi cách xếp của máy khác cách xếp mà giao thức quy định.</li>
+    <li><b>Dữ liệu ra khỏi chương trình</b> (file, mạng, thiết bị) thì tự đóng gói bằng shift và mask, theo đúng tài liệu giao thức. Không chép nguyên struct và không dựa vào bit-field, vì cách xếp của chúng do compiler quyết định.</li>
+  </ul>
+  <p><b>"Trước" và "sau" chỉ có nghĩa ở hai chỗ có thứ tự thật.</b> Trong một byte thì không: bit không có địa chỉ, CPU đọc và ghi cả 8 bit cùng lúc. Bit 7 là MSB (đáng giá 128), bit 0 là LSB (đáng giá 1), máy nào cũng vậy.</p>
+  <div class="tw"><table>
+    <tr><th>Chỗ có thứ tự</th><th>Câu hỏi</th><th>Ai lo</th></tr>
+    <tr><td>Các byte trong bộ nhớ</td><td>Byte nặng nhất nằm ở địa chỉ thấp hay cao (big-endian hay little-endian)</td><td>Code của anh, khi chép vùng nhớ ra ngoài</td></tr>
+    <tr><td>Các bit trên dây nối tiếp</td><td>Bit nào của một byte đi trước: "MSB first" (SPI, I2C thường dùng) hay "LSB first" (UART)</td><td>Phần cứng, theo cấu hình ngoại vi</td></tr>
+  </table></div>
+  <p>Trên dây, bên gửi tách byte thành từng bit, bên nhận đặt mỗi bit về đúng index mà bên gửi đã lấy ra. Hai bên cùng quy ước thì byte nhận được giống hệt byte gửi, nên code không thấy bit nào bị đảo. Bit chỉ đảo khi hai bên cấu hình lệch nhau (một bên MSB first, một bên LSB first), và lỗi đó sửa ở cấu hình, không sửa bằng shift.</p>
+  <p class="sub">Với số 16 và 32 bit đã có sẵn <code>htons</code>, <code>htonl</code> (đổi từ máy sang thứ tự mạng) và <code>ntohs</code>, <code>ntohl</code> (đổi ngược lại).</p>
+
+  <!-- ============ 3 ============ -->
+  <h2 id="b3">3. Reference chỉ được gắn một lần</h2>
+  <p class="rule">Reference được gắn vào một object lúc khai báo và ở đó suốt đời. Từ đó mọi thao tác trên reference đều rơi vào object ấy, kể cả phép gán.</p>
+  <div class="simbox" data-sim="b3"></div>
+  <ul>
+    <li>Vì không có lần gắn thứ hai, reference <b>phải được khởi tạo ngay</b>, và không có reference rỗng.</li>
+    <li>Không có cách nào chạm vào "bản thân reference": <code>&amp;r</code> là địa chỉ của <code>a</code>, <code>sizeof(r)</code> là <code>sizeof(a)</code>.</li>
+    <li>Con trỏ có hai tầng, <code>p</code> và <code>*p</code>, nên đổi hướng được, để null được, và phải kiểm tra trước khi dùng. Cần một trong các khả năng đó thì dùng con trỏ, không cần thì dùng reference.</li>
+  </ul>
+
+  <!-- ============ 4 ============ -->
+  <h2 id="b4">4. Truyền giá trị là dựng object mới, truyền reference là đưa địa chỉ</h2>
+  <p class="rule">Tham số kiểu giá trị là một object mới, được dựng bằng copy hoặc move. Tham số kiểu reference không dựng gì: hàm nhận địa chỉ của object gốc và làm việc thẳng trên đó.</p>
+  <p>Ở phần 1, reference trong cùng một hàm chỉ là thêm tên. Hàm được gọi thì không biết object của người gọi nằm ở đâu, nên compiler truyền vào 8 byte địa chỉ, giống con trỏ (chuẩn không bắt buộc, nhưng compiler nào cũng làm vậy khi không inline hàm). Về ý nghĩa thì <code>x</code> vẫn là tên khác của object gốc.</p>
+  <div class="simbox" data-sim="b4"></div>
+  <h3>Chọn kiểu tham số</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Hàm làm gì với tham số</th><th>Khai báo</th><th>Lúc gọi tốn gì</th></tr></thead>
+    <tbody>
+      <tr><td>Chỉ đọc, object to (string, vector, class)</td><td><code>const T&amp;</code></td><td>8 byte địa chỉ</td></tr>
+      <tr><td>Chỉ đọc, object nhỏ (int, double, con trỏ)</td><td><code>T</code></td><td>Chép vài byte</td></tr>
+      <tr><td>Sửa object của người gọi</td><td><code>T&amp;</code></td><td>8 byte địa chỉ</td></tr>
+      <tr><td>Giữ lại một bản cho mình</td><td><code>T</code>, rồi <code>std::move</code> vào chỗ cất</td><td>Người gọi chọn: copy, hoặc move nếu họ không cần nữa</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>"Truyền giá trị thì bản gốc không đổi" chỉ đúng khi tham số được dựng bằng copy.</b> Gọi với <code>std::move(s)</code> thì tham số được dựng bằng move, và <code>s</code> mất ruột ngay tại lời gọi.</li>
+    <li><code>T&amp;</code> không nhận object tạm, vì sửa một thứ sắp biến mất thì vô nghĩa. <code>const T&amp;</code> nhận được cả biến lẫn object tạm.</li>
+  </ul>
+
+  <!-- ============ 5 ============ -->
+  <h2 id="b5">5. Reference không giữ object sống</h2>
+  <p class="rule">Reference và con trỏ chỉ là đường tới object, không kéo dài đời của object. Trước khi trả về hoặc cất một reference, hỏi: object đó có sống lâu hơn người cầm reference không?</p>
+  <div class="simbox" data-sim="b5"></div>
+  <ul>
+    <li><b>Object tạo ra trong hàm thì trả về theo giá trị.</b> <a href="#p6">Phần 1, mục 6</a> cho thấy cách này thường không tốn gì.</li>
+    <li><b>Trả reference chỉ khi object sống lâu hơn lời gọi:</b> member của chính object đang được gọi (<code>operator[]</code>, getter), object mà người gọi đưa vào bằng reference, biến static.</li>
+    <li><b>Hàm nhận <code>const T&amp;</code> rồi trả lại <code>const T&amp;</code></b> thì viết được. Nhưng người gọi đưa object tạm vào thì nhận về reference treo.</li>
+    <li><b>Một ngoại lệ:</b> object tạm bám trực tiếp vào một reference local (<code>const T&amp;</code> hoặc <code>T&amp;&amp;</code>) thì sống theo reference đó. Qua một lời gọi hàm thì không.</li>
+  </ul>
+
+  <!-- ============ test ============ -->
+  <h2 id="test2">6. Tự kiểm tra</h2>
+  <p>Tự trả lời trước rồi mới mở đáp án.</p>
+
+  <details>
+    <summary>T1: <code>if (status &amp; ERR_MASK == 0)</code> định kiểm tra "không có bit lỗi nào bật". Nó sai ở đâu?</summary>
+    <p><code>==</code> được nhóm trước <code>&amp;</code>, nên compiler hiểu là <code>status &amp; (ERR_MASK == 0)</code>. <code>ERR_MASK == 0</code> là false, tức 0, và <code>status &amp; 0</code> luôn bằng 0. Nhánh <code>if</code> không bao giờ chạy.</p>
+    <p>Sửa: <code>if ((status &amp; ERR_MASK) == 0)</code>.</p>
+  </details>
+
+  <details>
+    <summary>T2: Thiết bị quy ước byte cao đi trước. PC x86 chạy <code>uint16_t len = 258; write(fd, &amp;len, 2);</code> (<code>write</code> chép nguyên 2 byte từ địa chỉ đó ra thiết bị). Thiết bị đọc ra bao nhiêu?</summary>
+    <p>258 là <code>0x0102</code>. Trên x86 hai byte nằm trong bộ nhớ theo thứ tự <code>02 01</code>, và <code>write</code> gửi đúng thứ tự đó. Thiết bị ghép theo quy ước byte cao đi trước nên đọc ra <code>0x0201</code>, tức <b>513</b>.</p>
+    <p>Sửa: tự xếp byte bằng shift, <code>buf[0] = len &gt;&gt; 8; buf[1] = len &amp; 0xFF;</code> rồi gửi <code>buf</code>. Hoặc gửi <code>htons(len)</code>.</p>
+  </details>
+
+  <details>
+    <summary>T3: Sau đoạn <code>int a = 1, b = 2; int&amp; r = a; r = b; b = 9; r = r + 1;</code> thì <code>a</code> và <code>b</code> bằng mấy?</summary>
+    <p><code>a = 3</code>, <code>b = 9</code>. <code>r</code> gắn vào <code>a</code> từ lúc khai báo và không đổi. <code>r = b</code> chép số 2 vào <code>a</code>. <code>b = 9</code> không liên quan gì tới <code>a</code>. <code>r = r + 1</code> đưa <code>a</code> lên 3.</p>
+  </details>
+
+  <details>
+    <summary>T4: Chọn kiểu tham số cho bốn hàm: tính trung bình một vector 1 triệu <code>double</code>; chuẩn hóa vector đó tại chỗ; <code>setName</code> cất tên vào member; <code>isEven</code> nhận một số nguyên.</summary>
+    <p><code>double average(const std::vector&lt;double&gt;&amp; v)</code>: chỉ đọc, object to.</p>
+    <p><code>void normalize(std::vector&lt;double&gt;&amp; v)</code>: sửa object của người gọi.</p>
+    <p><code>void setName(std::string name) { name_ = std::move(name); }</code>: giữ lại một bản. Người gọi đưa biến thì tốn một lần copy, đưa <code>std::move(...)</code> hoặc object tạm thì chỉ tốn move.</p>
+    <p><code>bool isEven(int n)</code>: object nhỏ, chép 4 byte còn rẻ hơn đưa 8 byte địa chỉ.</p>
+  </details>
+
+  <details>
+    <summary>T5: Trong ba dòng A, B, C dưới đây, dòng nào để lại reference treo?</summary>
+<pre class="src">const std::string&amp; first(const std::vector&lt;std::string&gt;&amp; v) { return v[0]; }  // A
+const std::string&amp; greet() { std::string s = "hi"; return s; }                // B
+const std::string&amp; r = first(makeList());  // C: makeList() trả về vector theo giá trị</pre>
+    <p><b>A không sai:</b> phần tử <code>v[0]</code> nằm trong vector của người gọi, sống lâu hơn lời gọi.</p>
+    <p><b>B treo:</b> <code>s</code> là biến local, chết khi hàm kết thúc.</p>
+    <p><b>C treo:</b> vector do <code>makeList()</code> trả về là object tạm, chết ở dấu chấm phẩy. <code>r</code> giữ đường tới một phần tử của vector đã chết. Hàm A không sai, người gọi dùng sai.</p>
+  </details>
+
+  <div class="next">
+    <div class="eyebrow">Phần tiếp theo</div>
+    <h2 style="margin:0 0 8px">3. Pointer</h2>
+    <p class="sub" style="margin:0">Phần này sẽ mở khi anh nói "ok".</p>
+  </div>
+</div>
+</section>
+</div>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- syntax highlight ---------- */
+const KW = /(\/\/.*$)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)')|\b(class|struct|public|private|const|constexpr|noexcept|return|if|else|delete|new|this|auto|template|typename|explicit|void|int|char|double|size_t|bool|nullptr|static_cast|operator|using|std)\b|\b(\d+)\b/gm;
+document.querySelectorAll('pre.src').forEach(pre => {
+  const t = pre.textContent;
+  let out = '', last = 0;
+  t.replace(KW, (m, c, s, k, d, off) => {
+    out += esc(t.slice(last, off));
+    out += `<span class="${c ? 'c' : s ? 's' : k ? 'k' : 'd'}">${esc(m)}</span>`;
+    last = off + m.length;
+    return m;
+  });
+  pre.innerHTML = out + esc(t.slice(last));
+});
+
+/* ---------- cost bars ---------- */
+const B = [
+  ['copy vector<int>', 4000016, '≈ 4 MB, thêm 1 lần new', 0],
+  ['move vector<int>', 24, '24 B: chỉ header', 1],
+  ['copy std::array<int, 1 triệu>', 4000000, '4 MB', 0],
+  ['move std::array<int, 1 triệu>', 4000000, '4 MB, y như copy', 0],
+  ['move unique_ptr<int>', 8, '8 B: một pointer', 1],
+  ['move struct P { int x, y; }', 8, '8 B, y như copy', 0]
+];
+$('#bars').innerHTML = B.map(([l, v, t, hot]) => `<div class="bar${hot ? ' hot' : ''}"><div class="lb"><span>${esc(l)}</span><span>${esc(t)}</span></div><div class="tr"><div class="fi" style="width:${(v / 4000016 * 100).toFixed(3)}%"></div></div></div>`).join('');
+
+/* ---------- simulator: dữ liệu ---------- */
+const clone = o => JSON.parse(JSON.stringify(o));
+const obj = (s, id) => s.objs.find(o => o.id === id);
+const hp = (s, id) => s.heap.find(h => h.id === id);
+const fld = (s, p) => { const [o, k] = p.split('.'); return obj(s, o).f.find(x => x.k === k); };
+const set = (s, p, v, to) => { const x = fld(s, p); x.v = v; x.to = to || null; };
+const names = (s, id, ...n) => { obj(s, id).names = n; };
+const E = n => Array(n).fill('');
+const seq = (a, b, n) => Array.from({length: n}, (_, k) => [a + k, b + k]);
+const vec = (id, addr, p, n, to) => ({id, name: id, type: 'vector<int>', addr, sz: '24 B', f: [{k: 'ptr', v: p, to: to || null}, {k: 'size', v: n}, {k: 'cap', v: n}]});
+const buf = (id, addr, p, n, to) => ({id, name: id, type: 'Buffer', addr, sz: '16 B', f: [{k: 'data', v: p, to: to || null}, {k: 'size', v: n}]});
+const str = (id, addr, n, c) => ({id, name: id, type: 'std::string', addr, sz: '32 B', f: [{k: 'ptr', v: '&' + id + '.buf'}, {k: 'size', v: n}], c, cl: 'buf[16] nằm trong object (vẽ 8 ô)'});
+const lstr = (id, addr, p, n, to) => ({id, name: id, type: 'std::string', addr, sz: '32 B', f: [{k: 'ptr', v: p, to: to || null}, {k: 'size', v: n}, {k: 'cap', v: n}]});
+const one = (id, type, addr, v) => ({id, name: id, type, addr, sz: '4 B', f: [], c: [v]});
+const ptr = (id, addr, v, to) => ({id, name: id, type: 'int*', addr, sz: '8 B', f: [{k: 'val', lb: 'giữ', v, to: to || null}]});
+const initA = s => { s.objs.push(vec('a', 'stack 0x7ffc10', '0x5a10', 6, 'H1')); s.heap.push({id: 'H1', addr: '0x5a10', c: [3,1,4,1,5,9]}); };
+const LONG = [...'hello,␣long␣string!!'];
+const initT = s => { s.objs.push(lstr('t', 'stack 0x7ffc10', '0x5a10', 20, 'H1')); s.heap.push({id: 'H1', addr: '0x5a10', c: LONG, t: 'char'}); };
+const twoBuf = s => { s.objs.push(buf('a', 'stack 0x7ffc10', '0x5a10', 4, 'H1'), buf('b', 'stack 0x7ffc20', '0x7b00', 2, 'H2')); s.heap.push({id: 'H1', addr: '0x5a10', c: ['p','q','r','s'], t: 'char'}, {id: 'H2', addr: '0x7b00', c: ['m','n'], t: 'char'}); };
+
+const SC = {
+/* ===== 1. biến và reference ===== */
+vars: {tab: 'Biến, copy, reference', solo: true,
+note: 'Theo chuẩn, reference không phải object, và việc nó có chiếm bộ nhớ hay không được để ngỏ. Ở đây r, rr, t là biến local nên compiler chỉ coi chúng là tên. Địa chỉ là minh họa.',
+code: [
+'int a = 5;',
+'int b = std::move(a);    // object MỚI',
+'int& r = a;              // thêm tên cho a',
+'int&& rr = std::move(a); // vẫn là thêm tên',
+'rr = 9;',
+'int&& t = 1 + 2;         // tên cho object tạm'],
+steps: [
+{l: 0, o: 1, nm: 1, t: 'int a = 5 tạo một object int 4 byte. Trong 4 byte đó chỉ có số 5. Tên a và kiểu int chỉ có lúc compile, không được lưu ở đâu lúc chạy. Địa chỉ 0x7ffc10 là vị trí của ô, không nằm trong ô.',
+ f: s => s.objs.push(one('a', 'int', 'stack 0x7ffc10', 5))},
+{l: 1, t: 'std::move(a) chỉ dán nhãn "cứ lấy" lên a. Nhưng int không có ruột nào ở ngoài để lấy.',
+ f: s => { obj(s, 'a').tag = 'xvalue'; }},
+{l: 1, o: 1, nm: 1, t: 'b là một object mới, ở địa chỉ khác. Nó không thể dùng lại vùng nhớ của a, vì a vẫn đang sống ở đó.',
+ f: s => s.objs.push(one('b', 'int', 'stack 0x7ffc14', ''))},
+{l: 1, b: 4, t: 'Chép 4 byte từ a sang b. a vẫn là 5. Kết quả giống hệt int b = a: với int, move chính là copy.',
+ fly: [['a.c0', 'b.c0']], f: s => { obj(s, 'b').c = [5]; obj(s, 'a').tag = ''; }},
+{l: 2, nm: 1, t: 'int& r = a không tạo object nào và không chép byte nào. r là tên thứ hai của chính ô nhớ 0x7ffc10, nên &r == &a.',
+ f: s => names(s, 'a', 'a', 'r')},
+{l: 3, nm: 1, t: 'int&& rr = std::move(a) cũng y như vậy: thêm tên thứ ba cho ô của a. Không có object mới, a không bị đụng tới. Dấu && ở đây là kiểu của reference, không phải lệnh move.',
+ f: s => names(s, 'a', 'a', 'r', 'rr')},
+{l: 4, hl: ['a.c0'], t: 'rr = 9 ghi vào ô 0x7ffc10. Đọc a, r hay rr đều ra 9, vì cả ba là một object. b vẫn là 5 vì b là object riêng.',
+ f: s => { obj(s, 'a').c = [9]; }},
+{l: 5, o: 1, nm: 1, t: '1 + 2 không có biến nào để bám vào, nên compiler tạo một object tạm chứa 3, và t là tên của nó. Object tạm này sống tới hết scope của t, và &t là địa chỉ của chính nó.',
+ f: s => { const o = one('tmp', 'int', 'stack 0x7ffc18', 3); o.names = ['(object tạm)', 't']; s.objs.push(o); }}
+]},
+
+ptr: {tab: 'Biến con trỏ', solo: true,
+note: 'Khác với reference, con trỏ là một object thật: có kích thước, có địa chỉ riêng, gán lại được. Địa chỉ là minh họa, máy 64-bit.',
+code: [
+'int a = 5;',
+'int* p = &a;   // p là object riêng',
+'*p = 9;        // đi theo địa chỉ, sửa a',
+'int b = 7;',
+'p = &b;        // đổi hướng sang b',
+'int* q = p;    // chép 8 byte địa chỉ'],
+steps: [
+{l: 0, o: 1, nm: 1, t: 'a là một object int 4 byte ở địa chỉ 0x7ffc10.',
+ f: s => s.objs.push(one('a', 'int', 'stack 0x7ffc10', 5))},
+{l: 1, o: 1, nm: 1, t: 'Con trỏ cũng là một biến: p là object riêng 8 byte, ở địa chỉ riêng 0x7ffc18. Thứ nó chứa là địa chỉ của a. Reference chỉ thêm tên, còn con trỏ thêm hẳn một object, nên &p khác &a.',
+ f: s => s.objs.push(ptr('p', 'stack 0x7ffc18', '0x7ffc10', 'a'))},
+{l: 2, hl: ['a.c0'], t: '*p nghĩa là đi tới địa chỉ mà p đang giữ rồi đọc hoặc ghi ở đó. Ô của a thành 9. Bản thân p không đổi.',
+ f: s => { obj(s, 'a').c = [9]; }},
+{l: 3, o: 1, nm: 1, t: 'b là một object int khác, ở 0x7ffc14.',
+ f: s => s.objs.push(one('b', 'int', 'stack 0x7ffc14', 7))},
+{l: 4, t: 'Vì p là object nên gán lại được: giờ nó giữ địa chỉ của b. a không bị ảnh hưởng. Reference thì không đổi hướng được như vậy.',
+ f: s => set(s, 'p.val', '0x7ffc14', 'b')},
+{l: 5, o: 1, nm: 1, b: 8, t: 'int* q = p tạo object mới q và chép 8 byte địa chỉ sang. Số 7 không bị chép: vẫn chỉ có một ô b, giờ có hai con trỏ cùng giữ địa chỉ của nó.',
+ fly: [['p.val', 'q.val']], f: s => s.objs.push(ptr('q', 'stack 0x7ffc20', '0x7ffc14', 'b'))}
+]},
+
+pheap: {tab: 'Con trỏ tới heap',
+note: 'Object trên heap không có tên, nên chỉ tới được nó qua địa chỉ. Địa chỉ là minh họa, máy 64-bit.',
+code: [
+'int* p = new int(5);  // 2 object',
+'int* q = p;           // chép địa chỉ',
+'delete p;             // ô heap chết',
+'p = nullptr;          // q vẫn giữ địa chỉ cũ'],
+steps: [
+{l: 0, o: 1, t: 'new int(5) tạo một object int trên heap, ở 0x5a10. Object này không có tên: chỉ tới được nó qua địa chỉ.',
+ f: s => s.heap.push({id: 'H1', addr: '0x5a10', c: [5]})},
+{l: 0, o: 1, nm: 1, t: 'p là object thứ hai: 8 byte, nằm trên stack, giữ địa chỉ 0x5a10. Một dòng code, hai object ở hai vùng nhớ.',
+ f: s => s.objs.push(ptr('p', 'stack 0x7ffc10', '0x5a10', 'H1'))},
+{l: 1, o: 1, nm: 1, b: 8, t: 'Chép con trỏ là chép 8 byte địa chỉ, không chép số 5. Ô heap vẫn chỉ có một, giờ có hai con trỏ cùng giữ địa chỉ của nó.',
+ fly: [['p.val', 'q.val']], f: s => s.objs.push(ptr('q', 'stack 0x7ffc18', '0x5a10', 'H1'))},
+{l: 2, t: 'delete p hủy ô heap. Nó không sửa p và không biết q tồn tại: cả hai vẫn giữ 0x5a10, địa chỉ của một vùng đã chết.',
+ f: s => { hp(s, 'H1').st = 'freed'; }},
+{l: 3, bad: ['q.val'], t: 'p = nullptr chỉ sửa object p. q vẫn giữ địa chỉ cũ, và *q lúc này là undefined behavior. unique_ptr sinh ra để chặn đúng chuyện này: mỗi ô heap chỉ có một chủ.',
+ f: s => set(s, 'p.val', 'nullptr')}
+]},
+
+/* ===== 2. copy và move ===== */
+copy: {tab: 'Copy vector', code: [
+'std::vector<int> a = {3,1,4,1,5,9};',
+'std::vector<int> b = a;  // copy',
+'a[0] = 7;  // a vẫn dùng tiếp',
+'}  // hết scope'],
+steps: [
+{l: 0, n: 1, t: 'a là object 24 byte trên stack, chỉ giữ ba thứ: ptr, size, cap. Sáu số int không nằm trong a mà nằm trên heap, ở khối H1.', f: initA},
+{l: 1, t: 'b = a gọi copy constructor vector(const vector&). Đầu tiên có vỏ object b, 24 byte, ở một địa chỉ stack khác. Các trường chưa có giá trị.',
+ f: s => s.objs.push(vec('b', 'stack 0x7ffc28', '', '', null))},
+{l: 1, n: 1, t: 'Copy phải xin vùng heap mới cùng kích thước: new int[6] tạo khối H2, b.ptr trỏ vào đó.',
+ f: s => { s.heap.push({id: 'H2', addr: '0x6c40', c: E(6)}); set(s, 'b.ptr', '0x6c40', 'H2'); }},
+{l: 1, b: 24, t: 'Chép từng phần tử từ H1 sang H2. Sáu int là 24 byte. Với một triệu int là 4 MB, và thời gian tăng theo số phần tử.',
+ fly: seq('H1.c', 'H2.c', 6), f: s => { hp(s, 'H2').c = [3,1,4,1,5,9]; }},
+{l: 1, b: 16, t: 'Chép size và cap. Copy xong: hai object, hai khối heap riêng biệt.',
+ fly: [['a.size', 'b.size'], ['a.cap', 'b.cap']], f: s => { set(s, 'b.size', 6); set(s, 'b.cap', 6); }},
+{l: 2, hl: ['H1.c0', 'H2.c0'], t: 'a vẫn dùng bình thường: a[0] = 7 chỉ sửa H1. Ô đầu của H2 vẫn là 3, vì hai bên độc lập hoàn toàn.',
+ f: s => { hp(s, 'H1').c[0] = 7; }},
+{l: 3, d: 2, t: 'Hết scope, hủy theo thứ tự ngược lúc tạo: ~b delete[] H2, rồi ~a delete[] H1. 2 lần new, 2 lần delete, an toàn.',
+ f: s => { hp(s, 'H2').st = 'freed'; hp(s, 'H1').st = 'freed'; obj(s, 'a').st = obj(s, 'b').st = 'dead'; }}
+]},
+
+move: {tab: 'Move vector', code: [
+'std::vector<int> a = {3,1,4,1,5,9};',
+'std::vector<int> b = std::move(a);',
+'// a: valid but unspecified (thực tế: rỗng)',
+'a = {8, 8};  // gán lại là dùng tiếp được',
+'}  // hết scope'],
+steps: [
+{l: 0, n: 1, t: 'Giống hệt bên copy: a 24 byte trên stack, sáu số int nằm ở khối H1 trên heap.', f: initA},
+{l: 1, t: 'std::move(a) chưa di chuyển byte nào. Nó chỉ là static_cast<vector&&>(a): dán nhãn xvalue lên a, nghĩa là "cứ lấy ruột của tôi".',
+ f: s => { obj(s, 'a').tag = 'xvalue'; }},
+{l: 1, t: 'Nhờ nhãn đó, overload resolution chọn vector(vector&&) noexcept. Vỏ b 24 byte xuất hiện ở địa chỉ khác.',
+ f: s => s.objs.push(vec('b', 'stack 0x7ffc28', '', '', null))},
+{l: 1, b: 24, t: 'Chép ba trường header từ a sang b: đúng 24 byte. Lúc này a.ptr và b.ptr cùng trỏ vào H1. Đây là khoảnh khắc nguy hiểm.',
+ fly: [['a.ptr', 'b.ptr'], ['a.size', 'b.size'], ['a.cap', 'b.cap']],
+ f: s => { set(s, 'b.ptr', '0x5a10', 'H1'); set(s, 'b.size', 6); set(s, 'b.cap', 6); }},
+{l: 1, t: 'Gỡ a ra: a.ptr = nullptr, size = cap = 0. a thành vỏ rỗng hợp lệ. Thiếu bước này thì lúc a bị hủy, H1 sẽ bị delete lần hai.',
+ f: s => { set(s, 'a.ptr', 'nullptr'); set(s, 'a.size', 0); set(s, 'a.cap', 0); const a = obj(s, 'a'); a.st = 'moved'; a.tag = ''; }},
+{l: 2, hl: ['H1'], t: 'Khối H1 không nhúc nhích: vẫn ở 0x5a10, vẫn sáu số cũ. Không có new, không chép phần tử nào. Chỉ có quyền sở hữu đổi chủ.'},
+{l: 3, n: 1, t: 'Moved-from không phải đồ bỏ đi: gán giá trị mới cho a là hợp lệ. a xin khối H3 và dùng tiếp như thường.',
+ f: s => { s.heap.push({id: 'H3', addr: '0x7d20', c: [8, 8]}); set(s, 'a.ptr', '0x7d20', 'H3'); set(s, 'a.size', 2); set(s, 'a.cap', 2); obj(s, 'a').st = ''; }},
+{l: 4, d: 2, t: 'Hết scope: ~b delete[] H1, ~a delete[] H3. Mỗi khối chỉ có đúng một chủ nên không có double free. Cả quá trình move chỉ chép 24 byte.',
+ f: s => { hp(s, 'H1').st = 'freed'; hp(s, 'H3').st = 'freed'; obj(s, 'a').st = obj(s, 'b').st = 'dead'; }}
+]},
+
+array: {tab: 'Move std::array', code: [
+'std::array<int,6> a = {3,1,4,1,5,9};',
+'std::array<int,6> b = std::move(a);',
+'// a vẫn còn nguyên 3,1,4,1,5,9',
+'}'],
+steps: [
+{l: 0, t: 'std::array không có pointer nào. Sáu số int nằm ngay trong thân object a trên stack: sizeof(a) = 24 byte chính là 6 × 4. Heap trống.',
+ f: s => s.objs.push({id: 'a', name: 'a', type: 'array<int,6>', addr: 'stack 0x7ffc10', sz: '24 B', f: [], c: [3,1,4,1,5,9], cl: '6 int nằm trong object'})},
+{l: 1, t: 'std::move(a) vẫn chỉ dán nhãn xvalue. Nhưng a không có gì "trỏ ra ngoài" để trao cho b.',
+ f: s => { obj(s, 'a').tag = 'xvalue'; }},
+{l: 1, t: 'Vỏ b xuất hiện ở địa chỉ khác, cũng 24 byte, có sáu ô của riêng nó. Ô của a và ô của b là hai vùng nhớ khác nhau.',
+ f: s => s.objs.push({id: 'b', name: 'b', type: 'array<int,6>', addr: 'stack 0x7ffc28', sz: '24 B', f: [], c: E(6), cl: '6 int nằm trong object'})},
+{l: 1, b: 24, t: 'Move một array là move từng phần tử, mà move một int chính là copy một int. Muốn số nằm trong b thì phải chép đủ 24 byte, y như copy.',
+ fly: seq('a.c', 'b.c', 6), f: s => { obj(s, 'b').c = [3,1,4,1,5,9]; }},
+{l: 2, hl: ['a'], t: 'a không bị xóa: move một int không đụng tới nguồn. Với std::array<int,1000000>, "move" tốn 4 MB y như copy.',
+ f: s => { obj(s, 'a').tag = ''; }},
+{l: 3, t: 'Hết scope: không có delete nào. Object trên stack tự biến mất cùng frame của hàm.',
+ f: s => { obj(s, 'a').st = obj(s, 'b').st = 'dead'; }}
+]},
+
+sso: {tab: 'String ngắn (SSO)', code: [
+'std::string a = "hi";  // ngắn: SSO',
+'std::string b = std::move(a);',
+'// chuỗi dài (> 15 ký tự) nằm trên heap,',
+'// lúc đó move chỉ trao pointer như vector'],
+steps: [
+{l: 0, t: 'Chuỗi ngắn được cất ngay trong buffer 16 byte bên trong object (Small String Optimization). ptr trỏ vào buf của chính a, heap trống.',
+ f: s => s.objs.push(str('a', 'stack 0x7ffc10', 2, ['h', 'i', '\\0', ...E(5)]))},
+{l: 1, t: 'Vỏ b xuất hiện. ptr của b phải trỏ vào buf của chính b. Không mượn buf của a được, vì buf đó nằm trong thân a và sẽ chết cùng a.',
+ f: s => { obj(s, 'a').tag = 'xvalue'; s.objs.push(str('b', 'stack 0x7ffc30', '', E(8))); }},
+{l: 1, b: 11, t: 'Dữ liệu nằm trong thân a nên chỉ có một cách: chép từng ký tự (cả \\0) và chép size sang b.',
+ fly: [...seq('a.c', 'b.c', 3), ['a.size', 'b.size']],
+ f: s => { obj(s, 'b').c = ['h', 'i', '\\0', ...E(5)]; set(s, 'b.size', 2); }},
+{l: 1, t: 'Các thư viện phổ biến đặt a về rỗng: size = 0, buf[0] = \\0. Chữ i còn sót trong buf nhưng không còn thuộc chuỗi. Chuẩn chỉ hứa "valid but unspecified".',
+ f: s => { const a = obj(s, 'a'); a.c[0] = '\\0'; set(s, 'a.size', 0); a.st = 'moved'; a.tag = ''; }},
+{l: 2, t: 'Kết luận: với chuỗi ngắn, move gần như chỉ là chép vài byte. Với chuỗi dài nằm trên heap thì move mới thật sự rẻ.'}
+]},
+
+/* ===== 3. bind ===== */
+bind: {tab: 'T&& bind vào object tạm', right: 'Vùng chỉ đọc: có sẵn trong file chạy',
+code: [
+'void f(std::string&& s) { /* dùng s */ }',
+'',
+'f("hi");',
+'// tới đây object tạm đã bị hủy'],
+steps: [
+{l: 2, t: '"hi" là mảng const char[3] nằm sẵn trong vùng chỉ đọc và sống suốt chương trình. Lấy được địa chỉ của nó, nên nó là lvalue và không ai được cướp.',
+ f: s => s.heap.push({id: 'R1', addr: '0x4020', c: ['h', 'i', '\\0'], t: 'const char'})},
+{l: 2, t: 'f cần một std::string, mà "hi" là mảng char. Compiler tạo một std::string tạm trên stack. Object tạm này không có tên: nó là prvalue.',
+ f: s => { const o = str('tmp', 'stack 0x7ffc10', '', E(8)); o.names = ['(object tạm)']; o.tag = 'prvalue'; s.objs.push(o); }},
+{l: 2, b: 3, t: 'Constructor của string chép ba ký tự từ vùng chỉ đọc vào thân object tạm. Bản gốc "hi" không hề bị đụng.',
+ fly: seq('R1.c', 'tmp.c', 3), f: s => { const o = obj(s, 'tmp'); o.c = ['h', 'i', '\\0', ...E(5)]; set(s, 'tmp.size', 2); }},
+{l: 0, t: 'Sau câu lệnh này không ai còn chạm được vào object tạm, nên cướp nó là an toàn. Vì vậy s (kiểu string&&) bind được vào nó. s chỉ là tên của object tạm, không có object thứ hai.',
+ f: s => { names(s, 'tmp', '(object tạm)', 's'); obj(s, 'tmp').tag = ''; }},
+{l: 3, t: 'Hết câu lệnh f("hi"), object tạm bị hủy. Mảng "hi" trong vùng chỉ đọc vẫn còn nguyên cho những chỗ khác dùng.',
+ f: s => { const o = obj(s, 'tmp'); o.st = 'dead'; o.names = ['(object tạm)']; }}
+]},
+
+/* ===== 4. std::move là lời cho phép ===== */
+read: {tab: 'Hàm nhận chỉ đọc', code: [
+'void take(std::string&& s) { std::cout << s; }',
+'',
+'std::string t = "hello, long string!!";',
+'take(std::move(t));',
+'std::cout << t.size();   // 20'],
+steps: [
+{l: 2, n: 1, t: 't là object 32 byte trên stack. Chuỗi dài 20 ký tự nên không vừa thân, nằm ở khối H1 trên heap.', f: initT},
+{l: 3, t: 'std::move(t) dán nhãn xvalue lên t: "cứ lấy ruột của tôi". Chưa có byte nào bị chép.',
+ f: s => { obj(s, 't').tag = 'xvalue'; }},
+{l: 0, t: 'Nhờ nhãn đó, tham số s (kiểu string&&) bind được vào t. s chỉ là tên khác của t trong lúc take chạy. Không có object mới.',
+ f: s => names(s, 't', 't', 's')},
+{l: 0, hl: ['H1'], t: 'take được phép cướp, nhưng nó chỉ đọc qua s rồi in ra. Không ai lấy ruột của t cả.'},
+{l: 4, t: 'take kết thúc. t vẫn nguyên: size 20, H1 vẫn thuộc về t. std::move chỉ là lời cho phép, còn cướp hay không là việc của hàm nhận.',
+ f: s => { names(s, 't', 't'); obj(s, 't').tag = ''; }}
+]},
+
+steal: {tab: 'Hàm nhận cướp thật', code: [
+'void take(std::string&& s) {',
+'    std::string mine = std::move(s);',
+'}',
+'',
+'std::string t = "hello, long string!!";',
+'take(std::move(t));',
+'std::cout << t.size();   // thực tế: 0'],
+steps: [
+{l: 4, n: 1, t: 't giữ chuỗi dài 20 ký tự ở khối H1 trên heap.', f: initT},
+{l: 5, t: 'std::move(t) dán nhãn, rồi s bind vào t. Tới đây vẫn chưa có gì bị cướp, y như tab bên cạnh.',
+ f: s => { obj(s, 't').tag = 'xvalue'; names(s, 't', 't', 's'); }},
+{l: 1, t: 'Trong take, s là biến có tên nên biểu thức s là lvalue. Muốn cướp phải viết std::move(s) lần nữa. Vỏ object mine xuất hiện.',
+ f: s => s.objs.push(lstr('mine', 'stack 0x7ffb40', '', '', null))},
+{l: 1, b: 24, t: 'Move constructor của string chép ba trường thân từ t sang mine: 24 byte. Khối H1 đứng im.',
+ fly: [['t.ptr', 'mine.ptr'], ['t.size', 'mine.size'], ['t.cap', 'mine.cap']],
+ f: s => { set(s, 'mine.ptr', '0x5a10', 'H1'); set(s, 'mine.size', 20); set(s, 'mine.cap', 20); }},
+{l: 1, t: 'Gỡ nguồn: t trỏ về buffer nhỏ trong thân của chính nó, size = 0. Giờ H1 chỉ có một chủ là mine.',
+ f: s => { set(s, 't.ptr', '&t.buf'); set(s, 't.size', 0); set(s, 't.cap', 15); const t = obj(s, 't'); t.st = 'moved'; t.tag = ''; }},
+{l: 2, d: 1, t: 'take kết thúc. mine là biến local của take nên bị hủy, và nó delete H1. Chuỗi gốc đã đi theo mine.',
+ f: s => { hp(s, 'H1').st = 'freed'; obj(s, 'mine').st = 'dead'; names(s, 't', 't'); }},
+{l: 6, hl: ['t.size'], t: 't vẫn là object sống. t.size() gọi được và ra 0 trên các thư viện phổ biến. Chuẩn chỉ hứa t hợp lệ, không hứa giá trị.'}
+]},
+
+/* ===== 5. viết move ===== */
+mctor: {tab: 'Move constructor', code: [
+'Buffer(Buffer&& o) noexcept',
+'    : data(o.data), size(o.size) {',
+'    o.data = nullptr;  o.size = 0;',
+'}',
+'',
+'Buffer a(4);',
+'Buffer b = std::move(a);',
+'}  // hết scope'],
+steps: [
+{l: 5, n: 1, t: 'a sở hữu khối H1 (4 char).',
+ f: s => { s.objs.push(buf('a', 'stack 0x7ffc10', '0x5a10', 4, 'H1')); s.heap.push({id: 'H1', addr: '0x5a10', c: ['p','q','r','s'], t: 'char'}); }},
+{l: 6, t: 'b đang được tạo nên chưa có ruột. Không có gì phải trả, cũng không thể trùng với a. Vì vậy move constructor chỉ có hai việc.',
+ f: s => { obj(s, 'a').tag = 'xvalue'; s.objs.push(buf('b', 'stack 0x7ffc20', '', '', null)); }},
+{l: 1, b: 16, t: 'Việc 1, lấy ruột: chép data và size từ a sang b. Lúc này cả hai cùng trỏ vào H1.',
+ fly: [['a.data', 'b.data'], ['a.size', 'b.size']],
+ f: s => { set(s, 'b.data', '0x5a10', 'H1'); set(s, 'b.size', 4); }},
+{l: 2, t: 'Việc 2, gỡ nguồn: o.data = nullptr, o.size = 0. H1 chỉ còn một chủ là b.',
+ f: s => { set(s, 'a.data', 'nullptr'); set(s, 'a.size', 0); const a = obj(s, 'a'); a.st = 'moved'; a.tag = ''; }},
+{l: 7, d: 1, t: 'Hết scope: ~b delete[] H1, còn ~a thì delete[] nullptr, không làm gì. 1 lần new, 1 lần delete.',
+ f: s => { hp(s, 'H1').st = 'freed'; obj(s, 'a').st = obj(s, 'b').st = 'dead'; }}
+]},
+
+assign: {tab: 'Move assignment', code: [
+'Buffer a(4), b(2);',
+'b = std::move(a);  // b đã tồn tại',
+'',
+'Buffer& operator=(Buffer&& o) noexcept {',
+'    if (this == &o) return *this;',
+'    delete[] data;',
+'    data = o.data;  size = o.size;',
+'    o.data = nullptr;  o.size = 0;',
+'    return *this;',
+'}'],
+steps: [
+{l: 0, n: 2, t: 'Hai Buffer, mỗi cái sở hữu một khối heap riêng: a giữ H1 (4 char), b giữ H2 (2 char).',
+ f: s => { s.objs.push(buf('a', 'stack 0x7ffc10', '0x5a10', 4, 'H1'), buf('b', 'stack 0x7ffc20', '0x7b00', 2, 'H2')); s.heap.push({id: 'H1', addr: '0x5a10', c: ['p','q','r','s'], t: 'char'}, {id: 'H2', addr: '0x7b00', c: ['m','n'], t: 'char'}); }},
+{l: 1, t: 'b đã có từ trước và đang giữ H2, nên đây là move assignment chứ không phải move constructor. Khác biệt: b có ruột cũ cần xử lý.',
+ f: s => { obj(s, 'a').tag = 'xvalue'; }},
+{l: 4, t: 'Chống tự gán: this là &b, &o là &a, khác nhau nên đi tiếp. Nếu viết b = std::move(b) mà thiếu dòng này, b sẽ tự xóa ruột của chính nó và mất hết dữ liệu.'},
+{l: 5, d: 1, t: 'Trả ruột cũ: delete[] H2. Thiếu dòng này thì H2 bị rò rỉ. Trong tích tắc b.data đang là dangling pointer (mũi tên đỏ).',
+ f: s => { hp(s, 'H2').st = 'freed'; }},
+{l: 6, b: 16, t: 'Lấy ruột của a: chép pointer và size. Lúc này a và b cùng trỏ vào H1.',
+ fly: [['a.data', 'b.data'], ['a.size', 'b.size']],
+ f: s => { set(s, 'b.data', '0x5a10', 'H1'); set(s, 'b.size', 4); }},
+{l: 7, t: 'Gỡ a: o.data = nullptr, o.size = 0. Bây giờ H1 chỉ có một chủ là b.',
+ f: s => { set(s, 'a.data', 'nullptr'); set(s, 'a.size', 0); const a = obj(s, 'a'); a.st = 'moved'; a.tag = ''; }},
+{l: 8, t: 'Trả về *this kiểu Buffer& để viết được c = b = std::move(a). Toàn bộ phép gán không có lần new nào.'},
+{l: 1, d: 1, t: 'Hết scope: ~b delete[] H1, ~a delete[] nullptr (không làm gì). Tổng: 2 new, 2 delete, không rò rỉ, không double free.',
+ f: s => { hp(s, 'H1').st = 'freed'; obj(s, 'a').st = obj(s, 'b').st = 'dead'; }}
+]},
+
+bug: {tab: 'Lỗi: quên nullptr', code: [
+'Buffer(Buffer&& o) noexcept',
+'    : data(o.data), size(o.size) {}',
+'    // SAI: quên o.data = nullptr;',
+'',
+'{',
+'    Buffer a(4);',
+'    Buffer b = std::move(a);',
+'}   // ~b chạy trước, rồi tới ~a'],
+steps: [
+{l: 5, n: 1, t: 'a sở hữu khối H1.',
+ f: s => { s.objs.push(buf('a', 'stack 0x7ffc10', '0x5a10', 4, 'H1')); s.heap.push({id: 'H1', addr: '0x5a10', c: ['p','q','r','s'], t: 'char'}); }},
+{l: 1, b: 16, t: 'Move constructor tạo b và chép data, size từ a.',
+ fly: [['a.data', 'b.data'], ['a.size', 'b.size']],
+ f: s => { obj(s, 'a').tag = 'xvalue'; s.objs.push(buf('b', 'stack 0x7ffc20', '0x5a10', 4, 'H1')); }},
+{l: 2, hl: ['H1'], t: 'Constructor kết thúc mà không gỡ a. H1 có hai chủ cùng lúc. Chương trình vẫn chạy bình thường, chưa có dấu hiệu gì.',
+ f: s => { obj(s, 'a').tag = ''; }},
+{l: 7, d: 1, t: 'Hết scope, hủy theo thứ tự ngược lúc tạo: ~b chạy trước, delete[] H1. a.data giờ là dangling pointer, trỏ vào vùng đã free.',
+ f: s => { hp(s, 'H1').st = 'freed'; obj(s, 'b').st = 'dead'; }},
+{l: 7, d: 1, t: '~a chạy: delete[] H1 lần thứ hai. Double free là undefined behavior, thường crash ngay (glibc báo "free(): double free detected"). Vì vậy move phải đặt nguồn về nullptr.',
+ f: s => { hp(s, 'H1').st = 'err'; obj(s, 'a').st = 'dead'; }}
+]},
+
+leak: {tab: 'Lỗi: quên trả ruột cũ', code: [
+'Buffer& operator=(Buffer&& o) noexcept {',
+'    // SAI: quên delete[] data;',
+'    data = o.data;  size = o.size;',
+'    o.data = nullptr;  o.size = 0;',
+'    return *this;',
+'}',
+'',
+'Buffer a(4), b(2);',
+'b = std::move(a);',
+'}  // hết scope'],
+steps: [
+{l: 7, n: 2, t: 'a giữ H1, b giữ H2.', f: twoBuf},
+{l: 2, b: 16, t: 'Lấy ruột của a ngay mà không trả ruột cũ. b.data bị ghi đè bằng địa chỉ của H1.',
+ fly: [['a.data', 'b.data'], ['a.size', 'b.size']],
+ f: s => { obj(s, 'a').tag = 'xvalue'; set(s, 'b.data', '0x5a10', 'H1'); set(s, 'b.size', 4); }},
+{l: 2, hl: ['H2'], t: 'Địa chỉ của H2 chỉ nằm trong b.data, mà nó vừa bị ghi đè. Không còn pointer nào trỏ tới H2 nữa, nên không ai delete được nó.',
+ f: s => { hp(s, 'H2').st = 'leak'; }},
+{l: 3, t: 'Gỡ nguồn như bình thường.',
+ f: s => { set(s, 'a.data', 'nullptr'); set(s, 'a.size', 0); const a = obj(s, 'a'); a.st = 'moved'; a.tag = ''; }},
+{l: 9, d: 1, t: 'Hết scope: ~b delete[] H1, ~a không làm gì. 2 lần new nhưng chỉ 1 lần delete: H2 bị rò rỉ tới khi chương trình kết thúc.',
+ f: s => { hp(s, 'H1').st = 'freed'; obj(s, 'a').st = obj(s, 'b').st = 'dead'; }}
+]},
+
+self: {tab: 'Lỗi: tự gán', code: [
+'Buffer& operator=(Buffer&& o) noexcept {',
+'    // SAI: thiếu if (this != &o)',
+'    delete[] data;',
+'    data = o.data;  size = o.size;',
+'    o.data = nullptr;  o.size = 0;',
+'    return *this;',
+'}',
+'',
+'Buffer b(2);',
+'b = std::move(b);   // nguồn và đích là MỘT'],
+steps: [
+{l: 8, n: 1, t: 'b giữ khối H2 chứa dữ liệu "mn".',
+ f: s => { s.objs.push(buf('b', 'stack 0x7ffc20', '0x7b00', 2, 'H2')); s.heap.push({id: 'H2', addr: '0x7b00', c: ['m','n'], t: 'char'}); }},
+{l: 9, t: 'b = std::move(b): tham số o bind vào chính b. Trong hàm, this và &o là cùng một địa chỉ.',
+ f: s => names(s, 'b', 'b', 'o')},
+{l: 2, d: 1, t: 'delete[] data: b tự xóa ruột của mình. Mà o chính là b, nên ruột của nguồn cũng vừa mất.',
+ f: s => { hp(s, 'H2').st = 'freed'; }},
+{l: 3, hl: ['b.data'], t: 'data = o.data: gán b.data cho chính nó. Vẫn là địa chỉ của vùng đã free.'},
+{l: 4, t: 'o.data = nullptr: dòng gỡ nguồn xóa luôn đích, vì hai bên là một. b thành rỗng và dữ liệu "mn" mất hẳn, không có báo lỗi nào.',
+ f: s => { set(s, 'b.data', 'nullptr'); set(s, 'b.size', 0); names(s, 'b', 'b'); }}
+]},
+
+/* ===== 6. elision ===== */
+f1: {tab: 'return M()', solo: true,
+note: 'Theo C++17, M() khởi tạo thẳng object n. Cách hiện thực phổ biến: hàm gọi đưa địa chỉ của n cho hàm được gọi. Địa chỉ là minh họa.',
+code: [
+'M f1() { return M(); }',
+'',
+'M n = f1();',
+'}  // hết scope của n'],
+steps: [
+{l: 2, t: 'main chừa sẵn chỗ cho n trong frame của mình, rồi đưa địa chỉ 0x7ffc10 cho f1. Chưa có object nào được dựng.',
+ f: s => s.objs.push(one('n', 'M', 'frame của main, 0x7ffc10', ''))},
+{l: 0, ct: 1, t: 'f1 chạy M() và dựng object ngay tại 0x7ffc10. Trong frame của f1 không có object tạm nào.',
+ f: s => { obj(s, 'n').c = [7]; }},
+{l: 2, hl: ['n'], t: 'f1 trả về, n đã sẵn sàng. Chỉ có một object nên không có gì để copy, move hay hủy.'},
+{l: 3, dt: 1, t: 'Hết scope: n bị hủy. Tổng cộng 1 constructor, 0 move, 1 destructor.',
+ f: s => { obj(s, 'n').st = 'dead'; }}
+]},
+
+f2: {tab: 'return m', solo: true,
+note: 'Việc gộp m vào n ở đây được phép nhưng không bắt buộc. Nếu compiler không gộp thì diễn ra như tab return std::move(m), và compiler tự gọi move, không cần viết std::move.',
+code: [
+'M f2() {',
+'    M m;',
+'    m.x = 8;',
+'    return m;',
+'}',
+'M n = f2();',
+'}  // hết scope của n'],
+steps: [
+{l: 5, t: 'main chừa sẵn chỗ cho n và đưa địa chỉ 0x7ffc10 cho f2.',
+ f: s => s.objs.push(one('n', 'M', 'frame của main, 0x7ffc10', ''))},
+{l: 1, ct: 1, t: 'Compiler thấy f2 sẽ trả về đúng biến m, nên cho m nằm luôn ở chỗ của n. m và n là một object, mang hai tên ở hai hàm.',
+ f: s => { obj(s, 'n').c = [7]; names(s, 'n', 'n', 'm (trong f2)'); }},
+{l: 2, hl: ['n.c0'], t: 'f2 làm việc trên m, thực chất là ghi thẳng vào chỗ của n.',
+ f: s => { obj(s, 'n').c = [8]; }},
+{l: 3, t: 'return m không còn gì để làm: object đã nằm sẵn ở đích.',
+ f: s => names(s, 'n', 'n')},
+{l: 6, dt: 1, t: 'Hết scope: n bị hủy. Tổng cộng 1 constructor, 0 move, 1 destructor, y như return M().',
+ f: s => { obj(s, 'n').st = 'dead'; }}
+]},
+
+f3: {tab: 'return std::move(m)', solo: true,
+code: [
+'M f3() {',
+'    M m;',
+'    m.x = 8;',
+'    return std::move(m);',
+'}',
+'M n = f3();',
+'}  // hết scope của n'],
+steps: [
+{l: 5, t: 'main chừa sẵn chỗ cho n và đưa địa chỉ 0x7ffc10 cho f3.',
+ f: s => s.objs.push(one('n', 'M', 'frame của main, 0x7ffc10', ''))},
+{l: 1, ct: 1, t: 'Thứ được return là std::move(m), không phải biến m trần, nên compiler không được gộp m vào n. m phải là object riêng trong frame của f3.',
+ f: s => s.objs.push(one('m', 'M', 'frame của f3, 0x7ffb40', 7))},
+{l: 2, t: 'f3 làm việc trên m của riêng nó.',
+ f: s => { obj(s, 'm').c = [8]; }},
+{l: 3, mv: 1, t: 'Move constructor dựng n từ m: thêm một lần chép thân mà hai tab kia không cần.',
+ fly: [['m.c0', 'n.c0']], f: s => { obj(s, 'm').tag = 'xvalue'; obj(s, 'n').c = [8]; }},
+{l: 4, dt: 1, t: 'f3 kết thúc, m bị hủy: thêm một lần destructor.',
+ f: s => { const m = obj(s, 'm'); m.st = 'dead'; m.tag = ''; }},
+{l: 6, dt: 1, t: 'Hết scope: n bị hủy. Tổng cộng 1 constructor, 1 move, 2 destructor. Viết std::move ở đây chỉ làm chậm đi.',
+ f: s => { obj(s, 'n').st = 'dead'; }}
+]},
+
+/* ===== 7. sau khi bị move ===== */
+after: {tab: 'vector sau khi bị move', code: [
+'std::vector<int> v = {1, 2, 3};',
+'auto w = std::move(v);',
+'v.size();         // được',
+'v.push_back(4);   // được: v dùng lại',
+'v.clear();        // được',
+'v.front();        // SAI: đòi hỏi v không rỗng'],
+steps: [
+{l: 0, n: 1, t: 'v giữ ba số ở khối H1.',
+ f: s => { s.objs.push(vec('v', 'stack 0x7ffc10', '0x5a10', 3, 'H1')); s.heap.push({id: 'H1', addr: '0x5a10', c: [1, 2, 3]}); }},
+{l: 1, b: 24, t: 'w lấy ruột của v: chép 24 byte thân, rồi gỡ v.',
+ fly: [['v.ptr', 'w.ptr'], ['v.size', 'w.size'], ['v.cap', 'w.cap']],
+ f: s => { s.objs.push(vec('w', 'stack 0x7ffc28', '0x5a10', 3, 'H1')); set(s, 'v.ptr', 'nullptr'); set(s, 'v.size', 0); set(s, 'v.cap', 0); obj(s, 'v').st = 'moved'; }},
+{l: 2, hl: ['v.size'], t: 'v.size() chỉ đọc trường size, không đòi hỏi gì về giá trị của v, nên luôn gọi được. Ở đây ra 0, nhưng chuẩn không hứa con số nào.'},
+{l: 3, n: 1, t: 'v.push_back(4) cũng không đòi hỏi gì: v xin khối H2 mới và dùng lại như một vector bình thường.',
+ f: s => { s.heap.push({id: 'H2', addr: '0x6c40', c: [4]}); set(s, 'v.ptr', '0x6c40', 'H2'); set(s, 'v.size', 1); set(s, 'v.cap', 1); obj(s, 'v').st = ''; }},
+{l: 4, t: 'v.clear() hủy các phần tử. size về 0, khối H2 vẫn được giữ lại để dùng sau.',
+ f: s => { hp(s, 'H2').c = ['']; set(s, 'v.size', 0); }},
+{l: 5, bad: ['H2.c0'], t: 'v.front() đòi hỏi vector không rỗng. Ở đây size = 0, nên nó đọc một ô không còn phần tử nào: undefined behavior. Phải kiểm tra v.empty() trước.'}
+]}
+};
+
+/* ========== PHẦN 2: operator và reference ========== */
+const BIT = ['7', '6', '5', '4', '3', '2', '1', '0'];
+const bin = n => n.toString(2).padStart(8, '0').split('');
+const bitc = (id, n) => ({id, name: id, type: 'uint8_t', addr: 'stack 0x7ffc10', sz: '1 B', f: [], c: bin(n), ca: BIT, rd: 'đọc thành số: ' + n});
+const setb = (s, id, n) => { const o = obj(s, id); o.c = bin(n); if (o.rd) o.rd = 'đọc thành số: ' + n; };
+const maskc = n => ({id: 'm', name: '(mặt nạ)', type: 'giá trị tạm', addr: 'thanh ghi, không có địa chỉ', szl: 'vẽ 8 bit thấp', f: [], c: bin(n), ca: BIT});
+const boolc = (id, addr, v) => ({id, name: id, type: 'bool', addr, sz: '1 B', f: [], c: [v], wide: true});
+const u32 = () => ({id: 'x', name: 'x', type: 'uint32_t', addr: 'stack 0x7ffc10', sz: '4 B', f: [], c: ['78', '56', '34', '12'], ca: ['+0', '+1', '+2', '+3'], rd: 'đọc theo uint32_t: 0x12345678'});
+const wire = (c, rd) => ({id: 'W', nm: 'Đường truyền', hd: 'byte bên trái đi trước', c, ca: ['1', '2', '3', '4'], rd});
+const refc = (id, type, addr, v, to, szl) => ({id, name: id, type, addr, szl: szl || 'hàm nhận 8 B địa chỉ', f: [{k: 'val', lb: 'giữ', v, to}]});
+const gone = (s, ...ids) => { s.objs = s.objs.filter(o => !ids.includes(o.id)); s.heap = s.heap.filter(h => !ids.includes(h.id)); };
+const initS = s => { s.objs.push(lstr('s', 'frame của main, 0x7ffc10', '0x5a10', 20, 'H1')); s.heap.push({id: 'H1', addr: '0x5a10', c: [...LONG], t: 'char'}); };
+const tmps = (id, addr) => { const o = str(id, addr, 3, ['t', 'a', 'm', '\\0', ...E(4)]); o.names = ['(object tạm)']; return o; };
+const FR = 'Stack: main và hàm được gọi';
+const sline = c => ({id: 'L', name: '(dây)', type: 'bit bên trái đi trước', addr: 'dây nối hai máy', szl: 'mỗi lúc 1 bit', f: [], c, ca: ['1', '2', '3', '4', '5', '6', '7', '8']});
+const srx = (c, v) => ({id: 'R', name: 'rx', type: 'uint8_t', addr: 'máy nhận', sz: '1 B', f: [], c, ca: BIT, rd: v ? 'đọc thành số: ' + v : 'đang chờ bit'});
+const rseq = (a, b) => Array.from({length: 8}, (_, k) => [a + (7 - k), b + k]);
+
+const S2 = {
+/* ===== 1. thứ tự tính ===== */
+short: {tab: '&& dừng sớm', solo: true, cw: '220px',
+note: 'Địa chỉ là minh họa, máy 64-bit.',
+code: [
+'Node n{7};',
+'Node* p = nullptr;',
+'bool ok = p != nullptr    // vế trái',
+'          && p->val > 0;  // vế phải',
+'p = &n;',
+'ok = p != nullptr         // vế trái',
+'     && p->val > 0;       // vế phải'],
+steps: [
+{l: 0, t: 'n là một Node có val = 7.',
+ f: s => s.objs.push({id: 'n', name: 'n', type: 'Node', addr: 'stack 0x7ffc10', sz: '4 B', f: [{k: 'val', v: 7}]})},
+{l: 1, t: 'p là con trỏ, chưa trỏ tới đâu cả.',
+ f: s => s.objs.push({id: 'p', name: 'p', type: 'Node*', addr: 'stack 0x7ffc18', sz: '8 B', f: [{k: 'val', lb: 'giữ', v: 'nullptr'}]})},
+{l: 2, ev: 1, hl: ['p.val'], t: '&& luôn tính vế trái trước. p != nullptr là false.'},
+{l: 3, sk: 1, t: 'Vế trái đã false thì cả biểu thức chắc chắn false, nên vế phải bị bỏ qua hoàn toàn. Máy không đi theo p, và nhờ vậy không đụng vào địa chỉ null.',
+ f: s => s.objs.push(boolc('ok', 'stack 0x7ffc20', 'false'))},
+{l: 4, t: 'Giờ p giữ địa chỉ của n.',
+ f: s => set(s, 'p.val', '0x7ffc10', 'n')},
+{l: 5, ev: 1, hl: ['p.val'], t: 'Vế trái: p != nullptr là true. Chưa đủ để kết luận, nên phải tính tiếp vế phải.'},
+{l: 6, ev: 1, dr: 1, hl: ['n.val'], t: 'Vế phải: đi theo p tới n, đọc val = 7, và 7 > 0 là true. Thứ tự trái trước, phải sau là điều && hứa chắc, nên đặt phép kiểm tra null ở vế trái là an toàn.',
+ f: s => { obj(s, 'ok').c = ['true']; }}
+]},
+
+/* ===== 2. bit và byte ===== */
+mask: {tab: 'Bật, tắt, hỏi một bit', solo: true, cw: '300px',
+note: 'Số nhỏ dưới mỗi ô là số thứ tự bit: bit 7 nặng nhất (MSB), bit 0 nhẹ nhất (LSB).',
+code: [
+'uint8_t f = 0b00000101;',
+'f |= 1 << 3;             // bật bit 3',
+'f &= ~(1 << 0);          // tắt bit 0',
+'f ^= 1 << 2;             // lật bit 2',
+'bool on = f & (1 << 3);  // hỏi bit 3'],
+steps: [
+{l: 0, t: 'f là một byte, tức 8 bit. Bit 2 và bit 0 đang bật, nên đọc thành số là 4 + 1 = 5.',
+ f: s => s.objs.push(bitc('f', 5))},
+{l: 1, t: '1 << 3 đẩy số 1 sang trái ba vị trí, ra một số có đúng bit 3 bật. Số này gọi là mặt nạ: nó chọn bit nào sẽ bị đụng tới.',
+ f: s => s.objs.push(maskc(8))},
+{l: 1, hl: ['f.c4'], t: '| để bật: chỗ nào mặt nạ là 1 thì bit của f thành 1, chỗ nào mặt nạ là 0 thì f giữ nguyên.',
+ f: s => setb(s, 'f', 13)},
+{l: 2, hl: ['f.c7'], t: '~ đảo mặt nạ, để chỉ còn bit 0 là 0. & để tắt: chỗ nào mặt nạ là 0 thì bit của f thành 0, chỗ nào là 1 thì giữ nguyên.',
+ f: s => { setb(s, 'm', 254); setb(s, 'f', 12); }},
+{l: 3, hl: ['f.c5'], t: '^ để lật: chỗ nào mặt nạ là 1 thì bit của f đổi ngược lại. Bit 2 đang là 1 nên thành 0.',
+ f: s => { setb(s, 'm', 4); setb(s, 'f', 8); }},
+{l: 4, hl: ['f.c4'], t: 'Hỏi: f & mặt nạ giữ lại đúng bit 3 và xóa hết các bit khác. Kết quả khác 0 nghĩa là bit 3 đang bật. f không bị sửa.',
+ f: s => { setb(s, 'm', 8); s.objs.push(boolc('on', 'stack 0x7ffc11', 'true')); }}
+]},
+
+mem: {tab: 'Một số nằm trong bộ nhớ', solo: true, cw: '240px',
+note: 'Vẽ theo máy little-endian (x86, phần lớn ARM). Mỗi ô là một byte, viết dạng hex. Số nhỏ dưới ô là khoảng cách tính từ địa chỉ của x.',
+code: [
+'uint32_t x = 0x12345678;',
+'uint8_t* p = (uint8_t*)&x;  // nhìn x như 4 byte',
+'p[0];       // 0x78 trên máy này',
+'x >> 24;    // 0x12 trên mọi máy'],
+steps: [
+{l: 0, t: 'x chiếm 4 byte. Máy little-endian đặt byte nhẹ nhất (0x78) ở địa chỉ thấp nhất. Máy big-endian đặt ngược lại: 12 34 56 78. Cả hai đều đang chứa cùng một con số.',
+ f: s => s.objs.push(u32())},
+{l: 1, t: 'Ép địa chỉ của x thành uint8_t* là cách nhìn thẳng vào từng byte trong bộ nhớ.',
+ f: s => s.objs.push({id: 'p', name: 'p', type: 'uint8_t*', addr: 'stack 0x7ffc18', sz: '8 B', f: [{k: 'val', lb: 'giữ', v: '0x7ffc10', to: 'x'}]})},
+{l: 2, hl: ['x.c0'], t: 'p[0] là byte ở địa chỉ thấp nhất: 0x78 trên máy này, nhưng 0x12 trên máy big-endian. Kết quả phụ thuộc máy, vì dòng này đọc bộ nhớ chứ không tính trên con số.'},
+{l: 3, hl: ['x.c3'], t: 'x >> 24 tính trên con số 0x12345678: bỏ 24 bit thấp, còn lại 0x12. Máy nào cũng ra 0x12, dù byte đó nằm ở đầu hay ở cuối trong bộ nhớ.'}
+]},
+
+wire: {tab: 'Chép nguyên vùng nhớ ra mạng', left: 'Máy gửi (little-endian)', right: 'Đường truyền, rồi máy nhận',
+note: 'Thứ tự mạng (network byte order) là byte cao đi trước, tức big-endian.',
+code: [
+'uint32_t x = 0x12345678;',
+'send(sock, &x, 4);   // chép nguyên 4 byte của x',
+'// giao thức quy ước: byte cao đi trước',
+'// bên nhận ghép lại theo quy ước đó'],
+steps: [
+{l: 0, t: 'Trong bộ nhớ máy gửi, bốn byte của x nằm theo thứ tự 78 56 34 12.',
+ f: s => s.objs.push(u32())},
+{l: 1, t: 'send chép 4 byte theo thứ tự địa chỉ, nên 0x78 ra đường truyền trước tiên.',
+ fly: seq('x.c', 'W.c', 4), f: s => s.heap.push(wire(['78', '56', '34', '12']))},
+{l: 2, t: 'Giao thức quy ước byte đi trước là byte nặng nhất. Máy gửi đã không xếp theo quy ước đó.'},
+{l: 3, bad: ['W.c0', 'W.c3'], t: 'Bên nhận ghép theo quy ước và ra 0x78563412. Bên trong từng byte không có gì bị đổi: 0x78 vẫn là 0x78. Chỉ thứ tự bốn byte là ngược. Hai máy cùng loại chép qua lại thì tình cờ vẫn đúng, nên lỗi này thường chỉ lộ ra khi đổi phần cứng.',
+ f: s => { hp(s, 'W').rd = 'bên nhận đọc ra: 0x78563412'; }}
+]},
+
+pack: {tab: 'Đóng gói bằng shift', left: 'Máy gửi (loại nào cũng được)', right: 'Đường truyền, rồi máy nhận',
+note: 'Vẽ theo máy little-endian, nhưng code này cho cùng kết quả trên máy big-endian.',
+code: [
+'uint32_t x = 0x12345678;',
+'uint8_t buf[4];',
+'buf[0] = x >> 24;   // byte cao đi trước',
+'buf[1] = x >> 16;',
+'buf[2] = x >> 8;',
+'buf[3] = x;',
+'send(sock, buf, 4);'],
+steps: [
+{l: 0, t: 'Vẫn con số đó, vẫn máy little-endian.',
+ f: s => s.objs.push(u32())},
+{l: 1, t: 'buf là mảng 4 byte do mình tự xếp, theo đúng thứ tự mà giao thức yêu cầu.',
+ f: s => s.objs.push({id: 'buf', name: 'buf', type: 'uint8_t[4]', addr: 'stack 0x7ffc18', sz: '4 B', f: [], c: E(4), ca: ['[0]', '[1]', '[2]', '[3]']})},
+{l: 2, hl: ['buf.c0'], t: 'x >> 24 là 0x12 trên mọi máy. Mình chủ động đặt nó vào buf[0], tức byte sẽ đi trước.',
+ f: s => { obj(s, 'buf').c[0] = '12'; }},
+{l: 3, hl: ['buf.c1'], t: 'x >> 16 là 0x1234. Gán vào một uint8_t thì chỉ 8 bit thấp được giữ lại: 0x34.',
+ f: s => { obj(s, 'buf').c[1] = '34'; }},
+{l: 5, hl: ['buf.c2', 'buf.c3'], t: 'Tương tự: x >> 8 giữ lại 0x56, còn x giữ lại 0x78.',
+ f: s => { const b = obj(s, 'buf'); b.c[2] = '56'; b.c[3] = '78'; }},
+{l: 6, t: 'Trên đường truyền là 12 34 56 78, đúng quy ước, dù máy gửi thuộc loại nào. Bên nhận làm ngược lại để ghép: (uint32_t)buf[0] << 24 | buf[1] << 16 | buf[2] << 8 | buf[3].',
+ fly: seq('buf.c', 'W.c', 4), f: s => s.heap.push(wire(['12', '34', '56', '78'], 'bên nhận đọc ra: 0x12345678'))}
+]},
+
+serial: {tab: 'Bit đi trên dây', solo: true, cw: '300px',
+note: 'Tên hàm là minh họa. Việc tách và ghép bit do phần cứng làm, code chỉ đưa và nhận cả byte.',
+code: [
+'uint8_t tx = 0x56;      // 0101 0110',
+'send_msb_first(tx);     // kiểu SPI',
+'rx = recv_msb_first();  // 0x56',
+'send_lsb_first(tx);     // kiểu UART',
+'rx = recv_lsb_first();  // 0x56',
+'rx = recv_msb_first();  // lệch: 0x6A'],
+steps: [
+{l: 0, t: 'tx là một byte. Trong bộ nhớ nó không có "bit trước, bit sau": cả 8 bit được đọc và ghi cùng lúc.',
+ f: s => { const o = bitc('tx', 0x56); o.rd = 'đọc thành số: 0x56'; o.addr = 'máy gửi'; s.objs.push(o); }},
+{l: 1, t: 'Dây chỉ chở được một bit mỗi lúc, nên giờ mới phải chọn thứ tự. MSB first: bit 7 ra dây đầu tiên, bit 0 ra cuối cùng.',
+ fly: seq('tx.c', 'L.c', 8), f: s => s.objs.push(sline(bin(0x56)))},
+{l: 2, t: 'Máy nhận cũng theo MSB first: bit tới đầu tiên được đặt vào index 7, bit tới cuối vào index 0. Mỗi bit về đúng index nó đã rời đi, nên rx = 0x56.',
+ fly: seq('L.c', 'R.c', 8), f: s => s.objs.push(srx(bin(0x56), '0x56'))},
+{l: 3, t: 'LSB first: vẫn byte đó, nhưng bit 0 ra dây đầu tiên. Dãy bit trên dây ngược với lúc nãy.',
+ fly: rseq('tx.c', 'L.c'), f: s => { obj(s, 'L').c = bin(0x56).reverse(); Object.assign(obj(s, 'R'), srx(E(8))); }},
+{l: 4, t: 'Máy nhận cũng theo LSB first: bit tới đầu tiên vào index 0. Kết quả vẫn là 0x56. Hai bên cùng quy ước thì quy ước nào cũng ra đúng byte gốc.',
+ fly: rseq('L.c', 'R.c'), f: s => Object.assign(obj(s, 'R'), srx(bin(0x56), '0x56'))},
+{l: 5, bad: BIT.map((_, k) => 'R.c' + k), t: 'Lệch cấu hình: bên gửi LSB first, bên nhận lại đặt bit tới đầu tiên vào index 7. Lúc này bit mới bị đảo thật: 0101 0110 thành 0110 1010, tức 0x6A. Lỗi này sửa ở cấu hình ngoại vi của một trong hai bên, không sửa bằng shift.',
+ fly: seq('L.c', 'R.c', 8), f: s => Object.assign(obj(s, 'R'), srx(bin(0x56).reverse(), '0x6A'))}
+]},
+
+/* ===== 3. reference gắn một lần ===== */
+rebind: {tab: 'r = b không đổi hướng', solo: true,
+note: 'r là biến local nên compiler chỉ coi nó là tên. Địa chỉ là minh họa.',
+code: [
+'int a = 1, b = 2;',
+'int& r = a;   // gắn r vào a',
+'r = b;        // chép 2 vào a',
+'b = 5;        // a không đổi',
+'int* p = &a;',
+'p = &b;       // con trỏ thì đổi hướng được'],
+steps: [
+{l: 0, o: 2, nm: 2, t: 'a và b là hai object int riêng.',
+ f: s => s.objs.push(one('a', 'int', 'stack 0x7ffc10', 1), one('b', 'int', 'stack 0x7ffc14', 2))},
+{l: 1, nm: 1, t: 'r được gắn vào a ngay lúc khai báo. Đây là lần gắn duy nhất trong đời r.',
+ f: s => names(s, 'a', 'a', 'r')},
+{l: 2, b: 4, t: 'r = b không gắn r sang b. r chính là a, nên dòng này là a = b: chép 4 byte từ b vào a.',
+ fly: [['b.c0', 'a.c0']], f: s => { obj(s, 'a').c = [2]; }},
+{l: 3, hl: ['a.c0', 'b.c0'], t: 'b đổi thành 5, a vẫn là 2. r vẫn là tên của a, không dính gì tới b.',
+ f: s => { obj(s, 'b').c = [5]; }},
+{l: 4, o: 1, nm: 1, t: 'Con trỏ thì khác: p là một object riêng, đang giữ địa chỉ của a.',
+ f: s => s.objs.push(ptr('p', 'stack 0x7ffc18', '0x7ffc10', 'a'))},
+{l: 5, t: 'Gán cho p là sửa chính p: giờ nó giữ địa chỉ của b. Con trỏ có hai tầng (p và *p) nên đổi hướng được. Reference chỉ có một tầng.',
+ f: s => set(s, 'p.val', '0x7ffc14', 'b')}
+]},
+
+/* ===== 4. tham số ===== */
+pval: {tab: 'Theo giá trị', left: FR,
+code: [
+"void f(std::string x) { x[0] = 'H'; }",
+'std::string s = "hello, long string!!";',
+'f(s);              // x dựng bằng copy',
+'f(std::move(s));   // x dựng bằng move'],
+steps: [
+{l: 1, n: 1, t: 's nằm trong frame của main. 20 ký tự của nó nằm ở khối H1 trên heap.', f: initS},
+{l: 2, t: 'Tham số x là một object mới, nằm trong frame của f. s là lvalue nên x được dựng bằng copy constructor.',
+ f: s => s.objs.push(lstr('x', 'frame của f, 0x7ffb40', '', '', null))},
+{l: 2, n: 1, b: 36, hl: ['x.ptr'], t: 'Copy: xin khối H2, chép 20 ký tự sang, rồi chép size và cap.',
+ f: s => { s.heap.push({id: 'H2', addr: '0x6c40', c: [...LONG], t: 'char'}); set(s, 'x.ptr', '0x6c40', 'H2'); set(s, 'x.size', 20); set(s, 'x.cap', 20); }},
+{l: 0, hl: ['H2.c0', 'H1.c0'], t: 'f sửa x, tức là sửa H2. Khối H1 của s vẫn nguyên.',
+ f: s => { hp(s, 'H2').c[0] = 'H'; }},
+{l: 2, d: 1, t: 'f kết thúc: x bị hủy và delete H2. s không hề thay đổi.',
+ f: s => { obj(s, 'x').st = 'dead'; hp(s, 'H2').st = 'freed'; }},
+{l: 3, b: 24, t: 'Lần gọi thứ hai. x vẫn là một object mới, nhưng std::move(s) là rvalue nên x được dựng bằng move constructor: chép 24 byte thân, rồi ghi null vào s.',
+ fly: [['s.ptr', 'x.ptr'], ['s.size', 'x.size'], ['s.cap', 'x.cap']],
+ f: s => { gone(s, 'x', 'H2'); s.objs.push(lstr('x', 'frame của f, 0x7ffb40', '0x5a10', 20, 'H1')); set(s, 's.ptr', 'nullptr'); set(s, 's.size', 0); set(s, 's.cap', 0); obj(s, 's').st = 'moved'; }},
+{l: 0, hl: ['H1.c0'], t: 'f sửa x, và lần này x đang giữ H1, khối vốn là của s.',
+ f: s => { hp(s, 'H1').c[0] = 'H'; }},
+{l: 3, d: 1, t: 'f kết thúc: x bị hủy và delete H1. s giờ rỗng. Tham số theo giá trị không bảo vệ bản gốc khi người gọi tự viết std::move.',
+ f: s => { obj(s, 'x').st = 'dead'; hp(s, 'H1').st = 'freed'; }}
+]},
+
+pref: {tab: 'Theo reference', left: FR,
+code: [
+"void g(std::string& x) { x[0] = 'H'; }",
+'std::string s = "hello, long string!!";',
+'g(s);                   // sửa thẳng vào s',
+'g(std::string("tam"));  // chuẩn cấm'],
+steps: [
+{l: 1, n: 1, t: 's nằm trong frame của main. 20 ký tự của nó nằm ở khối H1 trên heap.', f: initS},
+{l: 2, b: 8, t: 'Không có std::string nào được dựng. g chỉ nhận 8 byte: địa chỉ của s. Trong code của g, x dùng như một tên khác của s, và không có cách nào chạm vào chính 8 byte này.',
+ f: s => s.objs.push(refc('x', 'std::string&', 'frame của g (thường là một thanh ghi)', '0x7ffc10', 's'))},
+{l: 0, hl: ['H1.c0'], t: "x[0] = 'H' đi theo địa chỉ tới s, rồi theo s.ptr tới H1. Thứ bị sửa là chuỗi của người gọi.",
+ f: s => { hp(s, 'H1').c[0] = 'H'; }},
+{l: 2, t: 'g kết thúc. Không có object nào để hủy. s giữ nguyên thay đổi mà g đã làm.',
+ f: s => gone(s, 'x')},
+{l: 3, t: 'Chuẩn C++ cấm dòng này, và g++ lẫn clang báo lỗi. T& là lời khai "tôi sẽ sửa bản gốc", mà đối số ở đây là object tạm sẽ biến mất ngay sau lời gọi, nên sửa nó gần như chắc chắn là nhầm.'}
+]},
+
+pcref: {tab: 'Theo const reference', left: FR,
+code: [
+'size_t h(const std::string& x)',
+'{ return x.size(); }',
+'std::string s = "hello, long string!!";',
+'h(s);       // không chép, không sửa được',
+'h("tam");   // được: tạo object tạm'],
+steps: [
+{l: 2, n: 1, t: 's nằm trong frame của main. 20 ký tự của nó nằm ở khối H1 trên heap.', f: initS},
+{l: 3, b: 8, t: 'Giống T&: h chỉ nhận 8 byte địa chỉ của s, không có chuỗi nào bị chép.',
+ f: s => s.objs.push(refc('x', 'const std::string&', 'frame của h (thường là một thanh ghi)', '0x7ffc10', 's'))},
+{l: 1, hl: ['s.size'], t: "h đọc size qua địa chỉ đó. const nghĩa là qua x chỉ được đọc: viết x[0] = 'H' trong h là lỗi compile.",
+ },
+{l: 4, t: '"tam" chưa phải std::string, nên compiler dựng một std::string tạm trong frame của main. Chuỗi ngắn nên nằm ngay trong object, không cần heap.',
+ f: s => { gone(s, 'x'); s.objs.push(tmps('tmp', 'frame của main, 0x7ffc30')); }},
+{l: 4, b: 8, t: 'x nhận địa chỉ của object tạm. const T& nhận được object tạm vì hàm đã hứa không sửa.',
+ f: s => s.objs.push(refc('x', 'const std::string&', 'frame của h (thường là một thanh ghi)', '0x7ffc30', 'tmp'))},
+{l: 4, t: 'Hết câu lệnh, object tạm bị hủy. Lúc đó h đã chạy xong, nên không ai còn cầm địa chỉ của nó.',
+ f: s => { gone(s, 'x'); obj(s, 'tmp').st = 'dead'; }}
+]},
+
+/* ===== 5. lifetime ===== */
+retloc: {tab: 'Trả reference tới biến local', solo: true, cw: '240px',
+note: 'Địa chỉ là minh họa. Compiler thường cảnh báo ở dòng return x.',
+code: [
+'int& bad() {',
+'    int x = 5;',
+'    return x;   // trả về đường tới x',
+'}               // x chết ở đây',
+'int& r = bad();',
+'r = 9;          // ghi vào vùng đã chết'],
+steps: [
+{l: 1, o: 1, t: 'x là biến local, nằm trong frame của bad.',
+ f: s => s.objs.push(one('x', 'int', 'frame của bad, 0x7ffb40', 5))},
+{l: 2, t: 'Kiểu trả về là int&, nên thứ được trả về không phải số 5 mà là đường tới x: địa chỉ 0x7ffb40.'},
+{l: 3, dt: 1, t: 'bad kết thúc và frame của nó bị thu hồi. x chết. 0x7ffb40 vẫn là một con số, nhưng không còn object nào ở đó.',
+ f: s => { obj(s, 'x').st = 'dead'; }},
+{l: 4, dg: 1, t: 'r nhận địa chỉ đó. Ở đây compiler không biết r là tên của object nào, nó chỉ có một địa chỉ do hàm trả về. r đang chỉ vào vùng đã chết.',
+ f: s => s.objs.push(refc('r', 'int&', 'frame của main', '0x7ffb40', 'x', 'giữ 8 B địa chỉ do hàm trả về'))},
+{l: 5, bad: ['x.c0'], t: 'Ghi qua r là undefined behavior. Vùng đó có thể đã thuộc về frame của một hàm khác, nên chương trình có thể sai ở một chỗ không liên quan. Sửa: trả về theo giá trị, int bad().',
+ f: s => { obj(s, 'x').c = [9]; }}
+]},
+
+rettmp: {tab: 'const& tới object tạm', solo: true, cw: '300px',
+note: 'S là tên tắt của std::string. Chuỗi ngắn nên nằm ngay trong object. Địa chỉ là minh họa.',
+code: [
+'using S = std::string;',
+'const S& pick(const S& a) { return a; }',
+'const S& r1 = S("tam");        // sống theo r1',
+'const S& r2 = pick(S("tam"));  // treo',
+'r2.size();   // đọc object đã chết'],
+steps: [
+{l: 2, o: 1, t: 'S("tam") tạo một object tạm. r1 bám trực tiếp vào nó, nên compiler biết chắc r1 là tên của object nào, và cho object tạm sống tới hết scope của r1.',
+ f: s => { const o = tmps('t1', 'frame của main, 0x7ffc10'); o.names.push('r1'); s.objs.push(o); }},
+{l: 3, o: 1, t: 'Đối số của pick là một object tạm khác.',
+ f: s => s.objs.push(tmps('t2', 'frame của main, 0x7ffc30'))},
+{l: 1, t: 'Tham số a nhận địa chỉ của object tạm đó.',
+ f: s => s.objs.push(refc('a', 'const S&', 'frame của pick', '0x7ffc30', 't2'))},
+{l: 1, t: 'pick trả lại chính đường đó. Ở main, r2 chỉ nhận được một địa chỉ từ hàm. Compiler không thấy r2 bám trực tiếp vào object tạm nào, nên không kéo dài đời của ai cả.',
+ f: s => { gone(s, 'a'); s.objs.push(refc('r2', 'const S&', 'frame của main', '0x7ffc30', 't2', 'giữ 8 B địa chỉ do hàm trả về')); }},
+{l: 3, dt: 1, dg: 1, t: 'Hết câu lệnh: object tạm thứ hai bị hủy, như mọi object tạm khác. r2 chỉ vào vùng đã chết.',
+ f: s => { obj(s, 't2').st = 'dead'; }},
+{l: 4, bad: ['t2.size'], t: 'r2.size() đọc một object đã chết: undefined behavior. r1.size() thì vẫn ổn. Sửa: nhận kết quả theo giá trị, S r2 = pick(S("tam")), để có một object của riêng mình.'}
+]}
+};
+
+/* ---------- simulator: bộ máy ---------- */
+const show = v => v === '' ? '?' : v;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEF = [['b', 'byte bị chép'], ['n', 'lần new'], ['d', 'lần delete']];
+const sims = {};
+
+const lab = (h, ca, k) => ca ? `<span class="cw">${h}<i>${esc(ca[k])}</i></span>` : h;
+
+function card(o, prev) {
+  const po = prev && obj(prev, o.id);
+  const rows = o.f.map(f => {
+    const pf = po && po.f.find(x => x.k === f.k);
+    const cls = (f.v === '' ? ' q' : f.v === 'nullptr' ? ' null' : '') + (pf && pf.v !== f.v ? ' chg' : '');
+    return `<div class="row"><span>${esc(f.lb || f.k)}</span><span class="v${cls}" data-id="${o.id}.${f.k}">${esc(show(f.v))}</span></div>`;
+  }).join('');
+  const cells = o.c ? `${o.cl ? `<div class="sub" style="margin-top:6px">${esc(o.cl)}</div>` : ''}<div class="cells">${o.c.map((v, k) => lab(
+    `<span class="cell${o.wide ? ' w' : ''}${v === '' ? ' q' : ''}${po && po.c && po.c[k] !== v ? ' chg' : ''}" data-id="${o.id}.c${k}">${esc(show(v))}</span>`, o.ca, k)).join('')}</div>` : '';
+  const st = o.st === 'dead' ? '<span class="sub">đã hủy</span>' : o.st === 'moved' ? '<span class="sub">moved-from</span>' : '';
+  const ns = o.names || [o.name], pn = po ? (po.names || [po.name]) : null;
+  const nh = ns.map((n, k) => `<b class="${n[0] === '(' ? 'anon' : k ? 'alias' : ''}${pn && !pn.includes(n) ? ' chg' : ''}">${esc(n)}</b>`).join('');
+  return `<div class="card ${o.st || ''}${prev && !po ? ' new' : ''}" data-id="${o.id}">
+    <div class="hd">${nh}<span class="sub">${esc(o.type)} · ${o.szl ? esc(o.szl) : 'sizeof ' + esc(o.sz)}</span>${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ''}${st}</div>
+    <div class="sub">tại ${esc(o.addr)}</div><div class="bytes">${rows}${cells}</div>${o.rd ? `<div class="rd">${esc(o.rd)}</div>` : ''}</div>`;
+}
+
+function blk(h, prev) {
+  const ph = prev && hp(prev, h.id);
+  const st = h.st === 'freed' ? '<span class="sub">đã delete</span>' : h.st === 'err' ? '<span class="tag bad">double free</span>' : h.st === 'leak' ? '<span class="tag bad">rò rỉ: không ai giữ</span>' : '';
+  return `<div class="blk ${h.st || ''}${prev && !ph ? ' new' : ''}${ph && ph.st !== h.st ? ' chg' : ''}" data-id="${h.id}">
+    <div class="hd"><b>${esc(h.nm || h.id)}</b><span class="sub">${h.hd ? esc(h.hd) : `tại ${esc(h.addr)} · ${h.c.length} × ${esc(h.t || 'int')}`}</span>${st}</div>
+    <div class="bytes"><div class="cells">${h.c.map((v, k) => lab(`<span class="cell${v === '' ? ' q' : ''}${ph && ph.c[k] !== v ? ' chg' : ''}" data-id="${h.id}.c${k}">${esc(show(v))}</span>`, h.ca, k)).join('')}</div></div>${h.rd ? `<div class="rd">${esc(h.rd)}</div>` : ''}</div>`;
+}
+
+function mountSim(id, S, counters = DEF) {
+  const root = document.querySelector(`[data-sim="${id}"]`);
+  const q = s => root.querySelector(s);
+  root.innerHTML = `
+  <div class="tabs" role="group" aria-label="Tình huống"${S.length < 2 ? ' hidden' : ''}>${S.map(s => `<button aria-pressed="false">${esc(s.tab)}</button>`).join('')}</div>
+  <div class="stage">
+    <div>
+      <div class="code" aria-label="Code"></div>
+      <div class="cap" aria-live="polite"><div class="num"></div><p class="txt"></p></div>
+      <div class="ctl">
+        <button class="first" title="Về bước đầu">Từ đầu</button>
+        <button class="prev">Lùi</button>
+        <button class="nxt pri">Tiếp</button>
+        <button class="play">Tự chạy</button>
+        <select class="spd" aria-label="Tốc độ"><option value="0.5">Chậm</option><option value="1" selected>Vừa</option><option value="2">Nhanh</option></select>
+      </div>
+      <div class="dots" aria-hidden="true"></div>
+      <div class="cost"${counters.length ? '' : ' hidden'}>${counters.map(([k, l]) => `<div><b data-c="${k}">0</b><span>${esc(l)}</span></div>`).join('')}</div>
+    </div>
+    <div class="mem">
+      <div class="col st"><h3 class="lt"></h3><div class="stk"></div></div>
+      <div class="col hp"><h3 class="rt"></h3><div class="hpc"></div></div>
+      <svg class="ar" aria-hidden="true">
+        <defs>
+          <marker id="mk-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8fa3"/></marker>
+          <marker id="mkb-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff5a5a"/></marker>
+        </defs>
+        <g></g>
+      </svg>
+    </div>
+  </div>
+  <p class="lg"><i></i>Khung viền sáng là các byte thật sự nằm trong bộ nhớ. Tên, kiểu và địa chỉ là nhãn ở ngoài, không được lưu trong đó.</p>
+  <p class="note"></p>`;
+
+  let sc = 0, i = 0, snaps = [], timer = null, speed = 1;
+  const mem = q('.mem');
+  const el = x => mem.querySelector(`[data-id="${x}"]`);
+
+  function build() {
+    let s = {objs: [], heap: []}, c = Object.fromEntries(counters.map(([k]) => [k, 0]));
+    snaps = S[sc].steps.map(st => {
+      s = clone(s);
+      if (st.f) st.f(s);
+      c = {...c};
+      for (const [k] of counters) c[k] += st[k] || 0;
+      return {s, c, st};
+    });
+  }
+
+  function arrows() {
+    if (!snaps[i]) return;
+    const box = mem.getBoundingClientRect(), cur = snaps[i].s, cnt = {};
+    let out = '';
+    for (const o of cur.objs) {
+      if (o.st === 'dead') continue;
+      for (const f of o.f) {
+        if (!f.to) continue;
+        const isObj = !hp(cur, f.to);
+        const h = hp(cur, f.to) || obj(cur, f.to), a = el(o.id + '.' + f.k), b = el(f.to);
+        if (!h || !a || !b) continue;
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        const n = cnt[f.to] = (cnt[f.to] || 0) + 1;
+        const sx = ra.right - box.left + 2, sy = ra.top + ra.height / 2 - box.top;
+        let d;
+        if (rb.left >= ra.right + 10) {
+          const tx = rb.left - box.left - 2, ty = rb.top - box.top + 14 + (n - 1) * 12, k = Math.max(30, (tx - sx) / 2);
+          d = `M${sx} ${sy}C${sx + k} ${sy} ${tx - k} ${ty} ${tx} ${ty}`;
+        } else if (rb.right <= ra.left - 10) {
+          const sx2 = a.closest('.card').getBoundingClientRect().left - box.left - 2;
+          const tx = rb.right - box.left + 2, ty = rb.top - box.top + 22 + (n - 1) * 14, k = Math.max(14, (sx2 - tx) / 2);
+          d = `M${sx2} ${sy}C${sx2 - k} ${sy} ${tx + k} ${ty} ${tx} ${ty}`;
+        } else if (isObj) {
+          const tx = rb.right - box.left + 2, ty = rb.top - box.top + 22 + (n - 1) * 14;
+          d = `M${sx} ${sy}C${tx + 36} ${sy} ${tx + 36} ${ty} ${tx} ${ty}`;
+        } else {
+          const tx = rb.left - box.left + 40 + (n - 1) * 26, ty = rb.top - box.top - 2;
+          d = `M${sx} ${sy}C${sx + 70} ${sy} ${tx} ${ty - 70} ${tx} ${ty}`;
+        }
+        const bad = h.st === 'freed' || h.st === 'err' || h.st === 'dead';
+        out += `<path class="l${bad ? ' dang' : ''}" d="${d}" marker-end="url(#${bad ? 'mkb' : 'mk'}-${id})"/>`;
+      }
+    }
+    q('.ar g').innerHTML = out;
+  }
+
+  function fly(list) {
+    if (reduce) return;
+    list.forEach(([from, to], k) => {
+      const a = el(from), b = el(to);
+      if (!a || !b) return;
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      const t = document.createElement('div');
+      t.className = 'tok';
+      t.dataset.sim = id;
+      t.textContent = b.textContent;
+      document.body.appendChild(t);
+      const w = t.offsetWidth, h = t.offsetHeight;
+      const x0 = ra.left + ra.width / 2 - w / 2, y0 = ra.top + ra.height / 2 - h / 2;
+      const x1 = rb.left + rb.width / 2 - w / 2, y1 = rb.top + rb.height / 2 - h / 2;
+      b.style.visibility = 'hidden';
+      b.classList.remove('chg');
+      const an = t.animate([
+        {transform: `translate(${x0}px,${y0}px)`, opacity: 0},
+        {transform: `translate(${x0}px,${y0}px)`, opacity: 1, offset: .15},
+        {transform: `translate(${x1}px,${y1}px)`, opacity: 1}
+      ], {duration: 800 / speed, delay: k * 180 / speed, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both'});
+      an.onfinish = () => { t.remove(); b.style.visibility = ''; b.classList.add('chg'); };
+    });
+  }
+
+  function render(anim) {
+    document.querySelectorAll(`.tok[data-sim="${id}"]`).forEach(t => t.remove());
+    const cur = snaps[i], prev = anim && i > 0 ? snaps[i - 1].s : null, sce = S[sc];
+    mem.classList.toggle('solo', !!sce.solo);
+    sce.cw ? mem.style.setProperty('--cw', sce.cw) : mem.style.removeProperty('--cw');
+    q('.lt').textContent = sce.left || 'Stack: thân object';
+    q('.rt').textContent = sce.right || 'Heap: vùng new ra';
+    q('.note').textContent = sce.note || 'Địa chỉ là minh họa. Kích thước theo máy 64-bit, libstdc++ hoặc MSVC bản release.';
+    q('.code').innerHTML = sce.code.map((l, k) => `<div class="${k === cur.st.l ? 'on' : ''}">${esc(l) || ' '}</div>`).join('');
+    q('.stk').innerHTML = cur.s.objs.map(o => card(o, prev)).join('') || '<p class="sub">Trống</p>';
+    q('.hpc').innerHTML = cur.s.heap.map(h => blk(h, prev)).join('') || '<p class="sub">Trống</p>';
+    (cur.st.hl || []).forEach(x => el(x)?.classList.add('glow'));
+    (cur.st.bad || []).forEach(x => el(x)?.classList.add('errc'));
+    q('.num').textContent = `Bước ${i + 1}/${snaps.length}`;
+    q('.txt').textContent = cur.st.t;
+    for (const [k] of counters) q(`[data-c="${k}"]`).textContent = cur.c[k];
+    q('.dots').innerHTML = snaps.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+    q('.prev').disabled = q('.first').disabled = i === 0;
+    q('.nxt').disabled = i === snaps.length - 1;
+    root.querySelectorAll('.tabs button').forEach((b, k) => b.setAttribute('aria-pressed', k === sc));
+    requestAnimationFrame(() => { arrows(); if (anim && cur.st.fly) fly(cur.st.fly); });
+  }
+
+  function stop() { clearTimeout(timer); timer = null; q('.play').textContent = 'Tự chạy'; }
+  function tick() {
+    const n = (snaps[i].st.fly || []).length;
+    timer = setTimeout(() => {
+      if (i < snaps.length - 1) { i++; render(true); tick(); } else stop();
+    }, (2800 + n * 180) / speed);
+  }
+  function go(k, anim) { stop(); i = Math.max(0, Math.min(snaps.length - 1, k)); render(anim); }
+  function pick(k, at) { stop(); sc = Math.max(0, Math.min(S.length - 1, k | 0)); build(); i = Math.max(0, Math.min(snaps.length - 1, at | 0)); render(!at); }
+
+  root.querySelectorAll('.tabs button').forEach((b, k) => b.addEventListener('click', () => pick(k, 0)));
+  q('.nxt').addEventListener('click', () => go(i + 1, true));
+  q('.prev').addEventListener('click', () => go(i - 1, false));
+  q('.first').addEventListener('click', () => go(0, false));
+  q('.play').addEventListener('click', () => {
+    if (timer) return stop();
+    if (i >= snaps.length - 1) { i = 0; render(false); }
+    q('.play').textContent = 'Tạm dừng';
+    tick();
+  });
+  q('.spd').addEventListener('change', e => { speed = +e.target.value; });
+  root.addEventListener('keydown', e => {
+    if (e.target.closest('select')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1, true); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1, false); }
+  });
+  new ResizeObserver(() => arrows()).observe(mem);
+  document.fonts?.ready.then(() => arrows());
+
+  sims[id] = {get: () => [sc, i], set: v => pick(v[0], v[1])};
+  build();
+  render(false);
+}
+
+mountSim('p1', [SC.vars, SC.ptr, SC.pheap], [['o', 'object được tạo'], ['nm', 'tên đang có'], ['b', 'byte bị chép']]);
+mountSim('p3', [SC.bind]);
+mountSim('p4', [SC.read, SC.steal]);
+mountSim('p5', [SC.mctor, SC.leak, SC.self]);
+mountSim('p6', [SC.f1, SC.f2, SC.f3], [['ct', 'lần gọi constructor'], ['mv', 'lần gọi move constructor'], ['dt', 'lần gọi destructor']]);
+mountSim('p7', [SC.after]);
+mountSim('p8', [SC.copy, SC.move, SC.array, SC.sso, SC.assign, SC.bug]);
+
+mountSim('b1', [S2.short], [['ev', 'vế được tính'], ['sk', 'vế bị bỏ qua'], ['dr', 'lần đi theo con trỏ']]);
+mountSim('b2', [S2.mask, S2.mem, S2.wire, S2.pack, S2.serial], []);
+mountSim('b3', [S2.rebind], [['o', 'object được tạo'], ['nm', 'tên đang có'], ['b', 'byte bị chép']]);
+mountSim('b4', [S2.pval, S2.pref, S2.pcref]);
+mountSim('b5', [S2.retloc, S2.rettmp], [['o', 'object được tạo'], ['dt', 'object đã chết'], ['dg', 'reference bị treo']]);
+
+/* ---------- chuyển phần ---------- */
+const parts = [...document.querySelectorAll('.part')];
+let part = 2;
+function showPart(n) {
+  if (!parts.some(p => p.dataset.part == n)) return;
+  part = +n;
+  parts.forEach(p => { p.hidden = p.dataset.part != n; });
+  document.querySelectorAll('.chap li[data-part]').forEach(li => li.classList.toggle('on', li.dataset.part == n));
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute('href').slice(1), m = /^part(\d+)$/.exec(id);
+  if (m) {
+    e.preventDefault();
+    showPart(m[1]);
+    document.querySelector('main').scrollIntoView();
+    return;
+  }
+  const t = document.getElementById(id), p = t && t.closest('.part');
+  if (p && p.hidden) { e.preventDefault(); showPart(p.dataset.part); t.scrollIntoView(); }
+});
+
+const start = d => {
+  showPart((d && d.part) || 2);
+  if (!d || !d.sims) return;
+  for (const k in d.sims) sims[k]?.set(d.sims[k]);
+  if (d.y) scrollTo(0, d.y);
+};
+window.claude?.hot?.snapshot?.(() => ({y: scrollY, part, sims: Object.fromEntries(Object.entries(sims).map(([k, v]) => [k, v.get()]))}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
