@@ -6,7 +6,7 @@
 
 - User ôn C++ theo file ghi chú cũ `cpp-document/my-notebook-c++.cpp`. File này có chỗ sai. Chỉ đọc nó, không sửa, không xóa.
 - Ghi chú được viết lại thành một trang HTML: artifact "Sổ tay C++" trên claude.ai, slug `94d5c5a1-b300-473c-8065-003dcb4f5317`. Artifact là bản gốc duy nhất. File HTML ở thư mục tạm của một phiên nào đó có thể đã mất hoặc đã cũ.
-- 13 phần, theo thứ tự: 1 value category và move, 2 operator và reference, 3 pointer, 4 smart pointer, 5 function pointer và namespace, 6 static/dynamic dispatch và vtable, 7 class, constructor, init list, 8 operator overloading và const object, 9 template và STL, 10 extern và linkage, 11 exception và signal, 12 casting, 13 lambda và closure.
+- 14 phần, theo thứ tự: 1 value category và move, 2 operator và reference, 3 pointer, 4 smart pointer, 5 function pointer và namespace, 6 static/dynamic dispatch và vtable, 7 class, constructor, init list, 8 operator overloading và const object, 9 template và STL, 10 extern và linkage, 11 exception và signal, 12 casting, 13 lambda và closure, 14 đa luồng.
 - File này chỉ chứa quy tắc. Tiến độ (đang ở phần nào, câu kiểm tra nào còn nợ, chỗ user hay vấp) nằm trong memory của dự án. Không có memory thì đọc artifact để biết đã có phần nào, rồi hỏi user đang dừng ở đâu.
 
 ## Vòng làm việc cho mỗi phần

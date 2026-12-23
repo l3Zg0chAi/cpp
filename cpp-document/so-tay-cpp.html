@@ -92,6 +92,15 @@ details[open] summary{margin-bottom:12px}
 .cellfig .bytes{display:flex;align-items:center;gap:12px}
 .cellfig td:first-child{white-space:nowrap}
 .cellfig .cell{width:96px;height:52px;font-size:18px}
+/* con trỏ là một đoạn: 20 cột, mỗi cột một byte */
+.seg{display:grid;gap:10px;margin:18px 0 8px;max-width:720px;font:600 14px var(--mono)}
+.seg>div{display:grid;grid-template-columns:82px repeat(20,minmax(0,1fr));align-items:center}
+.seg i{font-style:normal;height:22px;border:2px solid var(--stack);background:var(--stackT)}
+.seg i.nx{border-style:dashed;background:none}
+.seg i.cut{border-right:0}
+.seg i.o{height:36px;display:grid;place-items:center;border-width:1.5px}
+.seg i.o+i.o{border-left:0}
+.seg small{font:13px var(--mono);color:var(--mut)}
 .bars{display:grid;gap:12px;margin-top:12px;max-width:860px}
 .bar .lb{display:flex;justify-content:space-between;gap:0 10px;flex-wrap:wrap;font-size:16px}
 .bar .lb span:last-child{color:var(--mut)}
@@ -585,6 +594,16 @@ public:
   <p class="rule">Địa chỉ chỉ nói bắt đầu từ đâu. Kiểu của con trỏ nói đọc bao nhiêu byte, hiểu chúng thế nào, và <code>p + 1</code> nhảy bao xa: đúng <code>sizeof(*p)</code> byte.</p>
   <div data-sim="c3"></div>
   <div class="callout">Địa chỉ trả lời "ở đâu". Kiểu trả lời "là cái gì". Bộ nhớ chỉ có byte, kiểu chỉ nằm trong đầu compiler.</div>
+  <p><b>Địa chỉ chỉ nói object bắt đầu ở đâu, không nói nó dài tới đâu.</b> Nên đừng coi con trỏ là một điểm, hãy coi nó là <b>một đoạn thẳng</b>: địa chỉ cho mép trái, kiểu cho độ dài. <code>+ 1</code> là đặt thêm một đoạn dài y như vậy ngay sát bên phải.</p>
+  <div class="seg" role="img" aria-label="Ba con trỏ cùng bắt đầu ở byte 0 của mảng bốn int: char* dài 1 byte, int* dài 4 byte, int(*)[4] dài 16 byte">
+    <div><span></span><small style="grid-column:2/span 4">+0</small><small style="grid-column:6/span 4">+4</small><small style="grid-column:10/span 4">+8</small><small style="grid-column:14/span 4">+12</small><small style="grid-column:18/span 4">+16</small></div>
+    <div><span>arr</span><i class="o" style="grid-column:2/span 4">10</i><i class="o" style="grid-column:6/span 4">20</i><i class="o" style="grid-column:10/span 4">30</i><i class="o" style="grid-column:14/span 4">40</i></div>
+    <div><span>char*</span><i style="grid-column:2/span 1"></i><i class="nx" style="grid-column:3/span 1"></i></div>
+    <div><span>int*</span><i style="grid-column:2/span 4"></i><i class="nx" style="grid-column:6/span 4"></i></div>
+    <div><span>int(*)[4]</span><i style="grid-column:2/span 16"></i><i class="nx cut" style="grid-column:18/span 4"></i></div>
+  </div>
+  <p class="hint">Khung liền là thứ con trỏ đang trỏ tới, khung đứt là chỗ <code>+ 1</code> nhảy tới. Số ở trên là khoảng cách byte tính từ đầu mảng.</p>
+  <p>Cả ba giữ cùng một con số, vì ba đoạn chung mép trái. Nhìn riêng con số thì không biết đó là một <code>char</code>, một <code>int</code> hay cả mảng.</p>
   <p><code>p[i]</code> chính là <code>*(p + i)</code>, và <code>i</code> đếm phần tử. Mảng bắt đầu từ 0 cũng vì vậy: phần tử đầu cách đầu mảng 0 bước.</p>
   <p>Con trỏ được phép đứng ngay sau phần tử cuối để làm mốc dừng, miễn là không đọc hay ghi qua nó. <code>begin()</code> và <code>end()</code> của <code>vector</code> làm y như vậy: iterator được thiết kế để dùng giống con trỏ, cũng <code>++</code>, <code>*</code>, <code>!=</code>.</p>
   <p>Và vì con trỏ chỉ có địa chỉ, không có độ dài, nên không ai kiểm tra biên giúp. Đi quá là undefined behavior, chứ không chắc có báo lỗi.</p>
@@ -593,7 +612,7 @@ public:
   <h2 id="c4">4. Mảng không phải con trỏ</h2>
   <p class="rule">Mảng là chính các phần tử nằm liền nhau, không có ô nào giữ địa chỉ. Khi dùng ở chỗ cần con trỏ, tên mảng tự đổi thành địa chỉ của phần tử đầu, và từ đó mất thông tin về độ dài.</p>
   <div data-sim="c4"></div>
-  <p><code>arr</code> và <code>&amp;arr</code> cho cùng một con số địa chỉ, nhưng <code>arr + 1</code> nhảy một phần tử còn <code>&amp;arr + 1</code> nhảy qua cả mảng. Đây là mục 3 lần nữa: cùng "ở đâu", khác "là cái gì".</p>
+  <p><code>arr</code> và <code>&amp;arr</code> cho cùng một con số địa chỉ, nhưng <code>arr + 1</code> nhảy một phần tử còn <code>&amp;arr + 1</code> nhảy qua cả mảng. Mảng chính là các phần tử của nó, nên cả mảng và phần tử đầu là hai đoạn chung mép trái, chỉ khác độ dài (hình ở <a href="#c3">mục 3</a>).</p>
   <p>Trong <code>sizeof(arr)</code>, <code>&amp;arr</code> và khi gắn vào reference thì mảng vẫn là mảng, còn nguyên độ dài. <code>for (int x : arr)</code> chạy được nhờ vậy. Còn tham số viết <code>int a[4]</code> thật ra là <code>int* a</code>: compiler bỏ qua số 4, đưa mảng 2 phần tử vào nó cũng nhận.</p>
   <div class="callout">Mảng đổi thành con trỏ là mất độ dài. <code>std::vector</code>, <code>std::span</code>, <code>std::string_view</code> đều giữ hai thứ đó đi cùng nhau: địa chỉ và độ dài.</div>
   <p>Vì vậy hàm nhận mảng thì phải nhận kèm <code>size_t n</code>, hoặc nhận <code>std::span&lt;int&gt;</code> (C++20), hoặc nhận <code>vector</code>, <code>array</code> theo reference.</p>
