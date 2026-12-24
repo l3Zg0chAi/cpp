@@ -389,6 +389,26 @@ khi main kết thúc vì while(true)
 
 *** con trỏ mảng
 
+Thật ra địa chỉ chỉ nói object bắt đầu ở đâu, không nói nó dài tới đâu.
+Mảng không phải một cái hộp riêng chứa 10 phần tử. Nó chính là 10 phần tử đó nằm liền nhau, nên mảng bắt đầu ở đâu thì phần tử đầu cũng bắt đầu ở đó:
+
+            100  101  102  103  ...  109
+            ┌────┬────┬────┬────┬───┬────┐
+            │    │    │    │    │...│    │
+            └────┴────┴────┴────┴───┴────┘
+arr[0]      ├────┤                            bắt đầu ở 100, dài 1
+cả mảng     ├────────────────────────────┤    bắt đầu ở 100, dài 10
+
+Hai đoạn dài ngắn khác nhau, nhưng chung mép trái. Địa chỉ chính là cái mép trái đó.
+Giống như một cuốn sách và chương 1 của nó, cùng bắt đầu ở trang 1. Hỏi "bắt đầu ở trang nào" thì câu trả lời giống nhau, dù một bên dài 20 trang, một bên dài 300 trang.
+
+Vậy nhìn mỗi số 100 thì không biết đang nói tới 1 phần tử hay cả mảng. Kiểu của con trỏ bù vào chỗ thiếu đó:
+
+char* giữ 100: bắt đầu ở 100, dài 1, nên cái kế tiếp ở 101.
+char(*)[10] giữ 100: bắt đầu ở 100, dài 10, nên cái kế tiếp ở 110.
+
+Nên khi thấy một con trỏ, anh cứ hình dung nó là một đoạn thẳng chứ không phải một điểm: địa chỉ cho mép trái, kiểu cho độ dài. + 1 là đặt thêm một đoạn dài y như vậy ngay sát bên phải.
+
 char arr[10]; 
 
 arr + 1      // char*        → +1 byte   (nhảy 1 phần tử char) 

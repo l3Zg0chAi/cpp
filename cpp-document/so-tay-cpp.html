@@ -95,9 +95,12 @@ details[open] summary{margin-bottom:12px}
 /* con trỏ là một đoạn: 20 cột, mỗi cột một byte */
 .seg{display:grid;gap:10px;margin:18px 0 8px;max-width:720px;font:600 14px var(--mono)}
 .seg>div{display:grid;grid-template-columns:82px repeat(20,minmax(0,1fr));align-items:center}
+.seg.ten>div{grid-template-columns:82px repeat(10,minmax(0,1fr))}
+.seg.ten small{white-space:nowrap}
 .seg i{font-style:normal;height:22px;border:2px solid var(--stack);background:var(--stackT)}
 .seg i.nx{border-style:dashed;background:none}
 .seg i.cut{border-right:0}
+.seg i.tx{display:grid;place-items:center;height:26px;font:13px var(--mono)}
 .seg i.o{height:36px;display:grid;place-items:center;border-width:1.5px}
 .seg i.o+i.o{border-left:0}
 .seg small{font:13px var(--mono);color:var(--mut)}
@@ -594,7 +597,23 @@ public:
   <p class="rule">Địa chỉ chỉ nói bắt đầu từ đâu. Kiểu của con trỏ nói đọc bao nhiêu byte, hiểu chúng thế nào, và <code>p + 1</code> nhảy bao xa: đúng <code>sizeof(*p)</code> byte.</p>
   <div data-sim="c3"></div>
   <div class="callout">Địa chỉ trả lời "ở đâu". Kiểu trả lời "là cái gì". Bộ nhớ chỉ có byte, kiểu chỉ nằm trong đầu compiler.</div>
-  <p><b>Địa chỉ chỉ nói object bắt đầu ở đâu, không nói nó dài tới đâu.</b> Nên đừng coi con trỏ là một điểm, hãy coi nó là <b>một đoạn thẳng</b>: địa chỉ cho mép trái, kiểu cho độ dài. <code>+ 1</code> là đặt thêm một đoạn dài y như vậy ngay sát bên phải.</p>
+  <p>Thấy <code>arr</code> với <code>&amp;arr</code> cùng địa chỉ thấy nó ảo là vì mình hay nghĩ địa chỉ là tên riêng của một object, nên hai thứ khác nhau phải có hai địa chỉ. <b>Thật ra địa chỉ chỉ nói object bắt đầu ở đâu, không nói nó dài tới đâu.</b></p>
+  <p>Mảng không phải một cái hộp riêng chứa 10 phần tử. Nó chính là 10 phần tử đó nằm liền nhau, nên mảng bắt đầu ở đâu thì phần tử đầu cũng bắt đầu ở đó:</p>
+  <div class="seg ten" role="img" aria-label="char arr[10] nằm ở địa chỉ 100 tới 109. arr[0] bắt đầu ở 100, dài 1. Cả mảng bắt đầu ở 100, dài 10.">
+    <div><span></span><small style="grid-column:2">100</small><small style="grid-column:3">101</small><small style="grid-column:4">102</small><small style="grid-column:5">103</small><small style="grid-column:6">104</small><small style="grid-column:7">105</small><small style="grid-column:8">106</small><small style="grid-column:9">107</small><small style="grid-column:10">108</small><small style="grid-column:11">109</small></div>
+    <div><span>char[10]</span><i class="o" style="grid-column:2"></i><i class="o" style="grid-column:3"></i><i class="o" style="grid-column:4"></i><i class="o" style="grid-column:5"></i><i class="o" style="grid-column:6"></i><i class="o" style="grid-column:7"></i><i class="o" style="grid-column:8"></i><i class="o" style="grid-column:9"></i><i class="o" style="grid-column:10"></i><i class="o" style="grid-column:11"></i></div>
+    <div><span>arr[0]</span><i class="tx" style="grid-column:2"></i><small style="grid-column:3/span 9;padding-left:8px">bắt đầu ở 100, dài 1</small></div>
+    <div><span>cả mảng</span><i class="tx" style="grid-column:2/span 10">bắt đầu ở 100, dài 10</i></div>
+  </div>
+  <p>Hai đoạn dài ngắn khác nhau, nhưng chung mép trái. <b>Địa chỉ chính là cái mép trái đó.</b></p>
+  <p>Giống như một cuốn sách và chương 1 của nó, cùng bắt đầu ở trang 1. Hỏi "bắt đầu ở trang nào" thì câu trả lời giống nhau, dù một bên dài 20 trang, một bên dài 300 trang.</p>
+  <p>Chuyện này mình gặp từ trước rồi, chỉ là không để ý: <code>int x</code> ở địa chỉ 100 chiếm bốn byte 100 tới 103. Byte đầu tiên của nó cũng ở địa chỉ 100. "Cả số int" và "byte đầu của nó" chung một địa chỉ mà mình không thấy lạ.</p>
+  <p>Vậy nhìn mỗi số 100 thì không biết đang nói tới 1 phần tử hay cả mảng. Kiểu của con trỏ bù vào chỗ thiếu đó:</p>
+  <ul>
+    <li><code>char*</code> giữ 100: bắt đầu ở 100, dài 1, nên cái kế tiếp ở 101.</li>
+    <li><code>char(*)[10]</code> giữ 100: bắt đầu ở 100, dài 10, nên cái kế tiếp ở 110.</li>
+  </ul>
+  <p>Nên khi thấy một con trỏ, cứ hình dung nó là <b>một đoạn thẳng</b> chứ không phải một điểm: địa chỉ cho mép trái, kiểu cho độ dài. <code>+ 1</code> là đặt thêm một đoạn dài y như vậy ngay sát bên phải. Với mảng <code>int arr[4]</code> cũng vậy:</p>
   <div class="seg" role="img" aria-label="Ba con trỏ cùng bắt đầu ở byte 0 của mảng bốn int: char* dài 1 byte, int* dài 4 byte, int(*)[4] dài 16 byte">
     <div><span></span><small style="grid-column:2/span 4">+0</small><small style="grid-column:6/span 4">+4</small><small style="grid-column:10/span 4">+8</small><small style="grid-column:14/span 4">+12</small><small style="grid-column:18/span 4">+16</small></div>
     <div><span>arr</span><i class="o" style="grid-column:2/span 4">10</i><i class="o" style="grid-column:6/span 4">20</i><i class="o" style="grid-column:10/span 4">30</i><i class="o" style="grid-column:14/span 4">40</i></div>
@@ -603,7 +622,6 @@ public:
     <div><span>int(*)[4]</span><i style="grid-column:2/span 16"></i><i class="nx cut" style="grid-column:18/span 4"></i></div>
   </div>
   <p class="hint">Khung liền là thứ con trỏ đang trỏ tới, khung đứt là chỗ <code>+ 1</code> nhảy tới. Số ở trên là khoảng cách byte tính từ đầu mảng.</p>
-  <p>Cả ba giữ cùng một con số, vì ba đoạn chung mép trái. Nhìn riêng con số thì không biết đó là một <code>char</code>, một <code>int</code> hay cả mảng.</p>
   <p><code>p[i]</code> chính là <code>*(p + i)</code>, và <code>i</code> đếm phần tử. Mảng bắt đầu từ 0 cũng vì vậy: phần tử đầu cách đầu mảng 0 bước.</p>
   <p>Con trỏ được phép đứng ngay sau phần tử cuối để làm mốc dừng, miễn là không đọc hay ghi qua nó. <code>begin()</code> và <code>end()</code> của <code>vector</code> làm y như vậy: iterator được thiết kế để dùng giống con trỏ, cũng <code>++</code>, <code>*</code>, <code>!=</code>.</p>
   <p>Và vì con trỏ chỉ có địa chỉ, không có độ dài, nên không ai kiểm tra biên giúp. Đi quá là undefined behavior, chứ không chắc có báo lỗi.</p>
